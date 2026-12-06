@@ -215,143 +215,67 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  Widget _heroSection(
-    BuildContext context,
-    bool mobile,
-    _ProfileContent profile,
-  ) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final avatarSize = mobile ? 120.0 : 176.0;
-    final titleSize = mobile ? 36.0 : 52.0;
-    final avatar = ClipOval(
-      child: Image.asset(
-        'assets/images/supreeth_profile.jpg',
-        width: avatarSize,
-        height: avatarSize,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: avatarSize,
-          height: avatarSize,
-          color: isDark ? const Color(0xFF1E2433) : const Color(0xFFE2EAFB),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.person,
-            size: 48,
-            color: isDark ? Colors.white70 : const Color(0xFF4A5D84),
-          ),
-        ),
-      ),
-    );
+  Widget _heroSection(BuildContext context, _ProfileContent profile) {
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final heading = PortfolioTokens.hero(width).copyWith(color: palette.ink);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
+    // Darken the light muted token slightly for 3:1 contrast on white.
+    final roleColor = Theme.of(context).brightness == Brightness.light
+        ? Color.lerp(palette.muted, palette.ink, .04)
+        : palette.muted;
 
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          profile.name,
-          style: TextStyle(
-            fontSize: titleSize,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.8,
-            height: 1.06,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          profile.role,
-          style: TextStyle(
-            fontSize: 20,
-            color: isDark ? const Color(0xFFB8C8E8) : const Color(0xFF465A83),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          profile.summary,
-          style: TextStyle(
-            fontSize: 16,
-            color: isDark ? const Color(0xFFD0DCFA) : const Color(0xFF2F3F5E),
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
+    return RepaintBoundary(
+      key: _homeKey,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Chip(
-              avatar: const Icon(Icons.location_on_outlined, size: 16),
-              label: Text(profile.location),
-            ),
-            Chip(
-              avatar: const Icon(Icons.email_outlined, size: 16),
-              label: Text(profile.email),
-            ),
-            Chip(
-              avatar: const Icon(Icons.call_outlined, size: 16),
-              label: Text(profile.phone),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            FilledButton.icon(
-              onPressed: profile.resumeUrl.isEmpty
-                  ? null
-                  : () => _openExternalUrl(
-                      context,
-                      profile.resumeUrl,
-                      resumeLink: true,
+            Semantics(
+              header: true,
+              child: Text.rich(
+                TextSpan(
+                  text: profile.name,
+                  children: [
+                    TextSpan(
+                      text: '\n${profile.role}',
+                      style: TextStyle(color: roleColor),
                     ),
-              icon: const Icon(Icons.description_outlined),
-              label: const Text('View Resume'),
+                  ],
+                ),
+                style: heading,
+              ),
             ),
-            OutlinedButton.icon(
-              onPressed: () => _scrollTo(_contactKey),
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Let\'s Connect'),
+            const SizedBox(height: PortfolioTokens.related),
+            Text(profile.summary, style: body),
+            const SizedBox(height: PortfolioTokens.related),
+            Wrap(
+              spacing: PortfolioTokens.tight,
+              runSpacing: PortfolioTokens.tight,
+              children: [
+                PortfolioButton(
+                  label: "Let's Connect",
+                  onPressed: () => _scrollTo(_contactKey),
+                ),
+                PortfolioButton(
+                  label: 'View Resume',
+                  trailingIcon: Icons.arrow_outward,
+                  variant: PortfolioButtonVariant.secondary,
+                  onPressed: profile.resumeUrl.isEmpty
+                      ? null
+                      : () => _openExternalUrl(
+                          context,
+                          profile.resumeUrl,
+                          resumeLink: true,
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ],
-    );
-
-    if (mobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          text,
-          const SizedBox(height: 20),
-          Align(alignment: Alignment.center, child: avatar),
-        ],
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x5598B4FF), Color(0x2222D3EE)],
-        ),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: isDark ? const Color(0xFF0E1523) : const Color(0xFFFFFFFF),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: text),
-            const SizedBox(width: 24),
-            avatar,
+            const SizedBox(height: PortfolioTokens.group),
+            Text(profile.location, style: body),
+            Text(profile.email, style: body),
+            Text(profile.phone, style: body),
           ],
         ),
       ),
@@ -897,7 +821,6 @@ class _PortfolioPageState extends State<PortfolioPage> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
-    final mobile = width < 900;
     final sectionSpace = PortfolioTokens.sectionSpace(width);
     final fallbackProfile = _ProfileContent(
       name: 'L D Supreeth Raj',
@@ -932,12 +855,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                 spacing: sectionSpace,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _sectionContainer(
-                    context: context,
-                    key: _homeKey,
-                    title: 'Home',
-                    child: _heroSection(context, mobile, profile),
-                  ),
+                  _heroSection(context, profile),
                   _sectionContainer(
                     context: context,
                     key: _projectsKey,

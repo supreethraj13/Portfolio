@@ -75,12 +75,14 @@ class PortfolioButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.variant = PortfolioButtonVariant.primary,
+    this.trailingIcon,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final PortfolioButtonVariant variant;
+  final IconData? trailingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +133,16 @@ class PortfolioButton extends StatelessWidget {
               child: child,
             ),
           ),
-      child: Text(label),
+      child: trailingIcon == null
+          ? Text(label)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text(label)),
+                const SizedBox(width: PortfolioTokens.tight),
+                Icon(trailingIcon, size: 16),
+              ],
+            ),
     );
   }
 }
