@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/di/service_locator.dart';
+import '../../core/theme/portfolio_tokens.dart';
 import '../../domain/entities/apk_data.dart';
 import '../../domain/entities/project_entity.dart';
 import '../../domain/usecases/get_profile_use_case.dart';
@@ -13,6 +14,7 @@ import '../bloc/project_bloc.dart';
 import '../bloc/project_state.dart';
 import '../widgets/contact_form.dart';
 import '../widgets/project_card.dart';
+import '../widgets/portfolio_design.dart';
 
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
@@ -88,7 +90,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
     }
     await Scrollable.ensureVisible(
       context,
-      duration: const Duration(milliseconds: 420),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 420),
       curve: Curves.easeOutCubic,
       alignment: 0.08,
     );
@@ -182,7 +186,6 @@ class _PortfolioPageState extends State<PortfolioPage> {
       key: key,
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.symmetric(vertical: 16),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
@@ -764,61 +767,118 @@ class _PortfolioPageState extends State<PortfolioPage> {
     ];
   }
 
-  PreferredSizeWidget _buildAppBar(
-    BuildContext context,
-    bool mobile,
-    String resumeUrl,
-  ) {
+  PreferredSizeWidget _buildAppBar(BuildContext context, String resumeUrl) {
+    final palette = PortfolioPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact =
+        width < PortfolioTokens.tablet ||
+        MediaQuery.textScalerOf(context).scale(14) > 16;
     final items = _navItems();
-    if (mobile) {
-      return AppBar(
-        title: const Text('Supreeth Raj'),
-        actions: [
-          IconButton(
-            onPressed: () => _toggleTheme(context),
-            tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-          ),
-          IconButton(
-            onPressed: resumeUrl.isEmpty
-                ? null
-                : () => _openExternalUrl(context, resumeUrl, resumeLink: true),
-            tooltip: 'Resume',
-            icon: const Icon(Icons.description_outlined),
-          ),
-        ],
-      );
-    }
+
     return AppBar(
-      title: const Text('Supreeth Raj'),
-      actions: [
-        IconButton(
-          onPressed: () => _toggleTheme(context),
-          tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-          icon: Icon(
-            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-          ),
+      automaticallyImplyLeading: false,
+      centerTitle: false,
+      titleSpacing: 0,
+      toolbarHeight: 64,
+      backgroundColor: palette.bg,
+      foregroundColor: palette.ink,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      title: PortfolioWrapper(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Supreeth Raj',
+                overflow: TextOverflow.ellipsis,
+                style: PortfolioTokens.smallHeading(
+                  width,
+                ).copyWith(fontWeight: FontWeight.w600, color: palette.ink),
+              ),
+            ),
+            Semantics(
+              container: true,
+              label: 'Main navigation',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (compact)
+                    PopupMenuButton<_NavItem>(
+                      tooltip: 'Open navigation menu',
+                      icon: const Icon(Icons.menu),
+                      color: palette.surface,
+                      iconColor: palette.ink,
+                      requestFocus: true,
+                      onSelected: (item) => item.onTap(),
+                      itemBuilder: (_) => [
+                        for (final item in items)
+                          PopupMenuItem(
+                            value: item,
+                            child: Text(
+                              item.label,
+                              style: TextStyle(color: palette.ink),
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    for (final item in items)
+                      TextButton(
+                        onPressed: item.onTap,
+                        style:
+                            TextButton.styleFrom(
+                              foregroundColor: palette.ink,
+                              minimumSize: const Size(44, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              textStyle: PortfolioTokens.body(width),
+                            ).copyWith(
+                              side: WidgetStateProperty.resolveWith(
+                                (states) => states.contains(WidgetState.focused)
+                                    ? BorderSide(color: palette.ink, width: 2)
+                                    : BorderSide.none,
+                              ),
+                            ),
+                        child: Text(item.label),
+                      ),
+                  IconButton(
+                    onPressed: () => _toggleTheme(context),
+                    tooltip: isDark
+                        ? 'Switch to light mode'
+                        : 'Switch to dark mode',
+                    icon: Icon(
+                      isDark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                    ),
+                    style: IconButton.styleFrom(foregroundColor: palette.ink)
+                        .copyWith(
+                          side: WidgetStateProperty.resolveWith(
+                            (states) => states.contains(WidgetState.focused)
+                                ? BorderSide(color: palette.ink, width: 2)
+                                : BorderSide.none,
+                          ),
+                        ),
+                  ),
+                  const SizedBox(width: PortfolioTokens.tight),
+                  PortfolioButton(
+                    label: 'Resume',
+                    onPressed: resumeUrl.isEmpty
+                        ? null
+                        : () => _openExternalUrl(
+                            context,
+                            resumeUrl,
+                            resumeLink: true,
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        ...items.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: TextButton(onPressed: item.onTap, child: Text(item.label)),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: FilledButton.icon(
-            onPressed: resumeUrl.isEmpty
-                ? null
-                : () => _openExternalUrl(context, resumeUrl, resumeLink: true),
-            icon: const Icon(Icons.description_outlined),
-            label: const Text('Resume'),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -838,7 +898,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
     final mobile = width < 900;
-    final items = _navItems();
+    final sectionSpace = PortfolioTokens.sectionSpace(width);
     final fallbackProfile = _ProfileContent(
       name: 'L D Supreeth Raj',
       role: 'Flutter App Developer',
@@ -863,171 +923,114 @@ class _PortfolioPageState extends State<PortfolioPage> {
         final profile = _ProfileContent.fromMap(snapshot.data, fallbackProfile);
 
         return Scaffold(
-          appBar: _buildAppBar(context, mobile, profile.resumeUrl),
-          drawer: mobile
-              ? Drawer(
-                  child: ListView(
-                    children: [
-                      const DrawerHeader(
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Text(
-                            'Navigate',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                            ),
+          appBar: _buildAppBar(context, profile.resumeUrl),
+          backgroundColor: PortfolioPalette.of(context).bg,
+          body: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(vertical: sectionSpace),
+            child: PortfolioWrapper(
+              child: Column(
+                spacing: sectionSpace,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _sectionContainer(
+                    context: context,
+                    key: _homeKey,
+                    title: 'Home',
+                    child: _heroSection(context, mobile, profile),
+                  ),
+                  _sectionContainer(
+                    context: context,
+                    key: _projectsKey,
+                    title: 'Projects',
+                    child: _projectSection(),
+                  ),
+                  _sectionContainer(
+                    context: context,
+                    key: _aboutKey,
+                    title: 'About',
+                    child: _aboutStory(context, profile.aboutItems),
+                  ),
+                  _sectionContainer(
+                    context: context,
+                    key: _experienceKey,
+                    title: 'Experience',
+                    child: _experienceStory(context, profile.experiences),
+                  ),
+                  _sectionContainer(
+                    context: context,
+                    key: _skillsKey,
+                    title: 'Skills',
+                    child: _skillsGrid(profile.skills),
+                  ),
+                  _sectionContainer(
+                    context: context,
+                    key: _contactKey,
+                    title: 'Contact',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          profile.contactIntro,
+                          style: TextStyle(
+                            color: isDark
+                                ? const Color(0xFFD0DCFA)
+                                : const Color(0xFF2F3F5E),
+                            height: 1.5,
                           ),
                         ),
-                      ),
-                      ...items.map(
-                        (item) => ListTile(
-                          title: Text(item.label),
-                          onTap: () async {
-                            Navigator.of(context).pop();
-                            await item.onTap();
-                          },
-                        ),
-                      ),
-                      ListTile(
-                        title: const Text('Resume'),
-                        leading: const Icon(Icons.description_outlined),
-                        onTap: () async {
-                          Navigator.of(context).pop();
-                          await _openExternalUrl(
-                            context,
-                            profile.resumeUrl,
-                            resumeLink: true,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                )
-              : null,
-          body: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: isDark
-                    ? const [Color(0xFF0A1020), Color(0xFF080A12)]
-                    : const [Color(0xFFF4F7FF), Color(0xFFEAF0FF)],
-              ),
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _sectionContainer(
-                        context: context,
-                        key: _homeKey,
-                        title: 'Home',
-                        child: _heroSection(context, mobile, profile),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _projectsKey,
-                        title: 'Projects',
-                        child: _projectSection(),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _aboutKey,
-                        title: 'About',
-                        child: _aboutStory(context, profile.aboutItems),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _experienceKey,
-                        title: 'Experience',
-                        child: _experienceStory(context, profile.experiences),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _skillsKey,
-                        title: 'Skills',
-                        child: _skillsGrid(profile.skills),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _contactKey,
-                        title: 'Contact',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
                           children: [
-                            Text(
-                              profile.contactIntro,
-                              style: TextStyle(
-                                color: isDark
-                                    ? const Color(0xFFD0DCFA)
-                                    : const Color(0xFF2F3F5E),
-                                height: 1.5,
+                            Chip(
+                              avatar: const Icon(
+                                Icons.email_outlined,
+                                size: 16,
                               ),
+                              label: Text(profile.email),
                             ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                Chip(
-                                  avatar: const Icon(
-                                    Icons.email_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(profile.email),
-                                ),
-                                Chip(
-                                  avatar: const Icon(
-                                    Icons.call_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(profile.phone),
-                                ),
-                              ],
+                            Chip(
+                              avatar: const Icon(Icons.call_outlined, size: 16),
+                              label: Text(profile.phone),
                             ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: profile.linkedInUrl.isEmpty
-                                      ? null
-                                      : () => _openExternalUrl(
-                                          context,
-                                          profile.linkedInUrl,
-                                        ),
-                                  icon: const Icon(Icons.person),
-                                  label: const Text('LinkedIn'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: profile.githubUrl.isEmpty
-                                      ? null
-                                      : () => _openExternalUrl(
-                                          context,
-                                          profile.githubUrl,
-                                        ),
-                                  icon: const Icon(Icons.code),
-                                  label: const Text('GitHub'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            const Divider(height: 1),
-                            const SizedBox(height: 16),
-                            ContactForm(submitLeadUseCase: _submitLeadUseCase),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: profile.linkedInUrl.isEmpty
+                                  ? null
+                                  : () => _openExternalUrl(
+                                      context,
+                                      profile.linkedInUrl,
+                                    ),
+                              icon: const Icon(Icons.person),
+                              label: const Text('LinkedIn'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: profile.githubUrl.isEmpty
+                                  ? null
+                                  : () => _openExternalUrl(
+                                      context,
+                                      profile.githubUrl,
+                                    ),
+                              icon: const Icon(Icons.code),
+                              label: const Text('GitHub'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        const Divider(height: 1),
+                        const SizedBox(height: 16),
+                        ContactForm(submitLeadUseCase: _submitLeadUseCase),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

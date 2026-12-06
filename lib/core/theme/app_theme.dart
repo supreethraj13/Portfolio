@@ -24,6 +24,8 @@ class AppTheme {
     );
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: 'Geist',
+      fontFamilyFallback: const ['Arial', 'sans-serif'],
       colorScheme: colorScheme,
       brightness: Brightness.dark,
     );
@@ -137,6 +139,8 @@ class AppTheme {
     );
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: 'Geist',
+      fontFamilyFallback: const ['Arial', 'sans-serif'],
       colorScheme: colorScheme,
       brightness: Brightness.light,
     );

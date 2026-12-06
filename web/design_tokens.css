@@ -1,0 +1,74 @@
+@font-face {
+  font-family: Geist;
+  src: url("assets/assets/fonts/Geist-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --bg: #fff;
+  --ink: #090909;
+  --ink-soft: #4a4a4a;
+  --body: #666;
+  --muted: #999;
+  --btn-secondary: #e0e0e0;
+  --surface: #f7f7f7;
+  --font-family: Geist, system-ui, sans-serif;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --hero-size: 34px;
+  --hero-height: 1.03;
+  --hero-tracking: -.043em;
+  --heading-size: 28px;
+  --heading-height: 1.03;
+  --heading-tracking: -.055em;
+  --intro-size: 22px;
+  --intro-height: 1.14;
+  --intro-tracking: -.031em;
+  --small-heading-size: 14px;
+  --small-heading-height: 1.3;
+  --small-heading-tracking: -.022em;
+  --body-size: 14px;
+  --body-height: 1.41;
+  --body-tracking: -.0125em;
+  --wrapper-max: 1400px;
+  --gutter: 15px;
+  --section-space: 150px;
+  --space-tight: 10px;
+  --space-related: 20px;
+  --space-group: 40px;
+  --space-subgroup: 50px;
+  --breakpoint-tablet: 810px;
+  --breakpoint-desktop: 1200px;
+}
+
+/* CSS media conditions cannot use var(). Keep these thresholds in sync. */
+@media (min-width: 810px) {
+  :root {
+    --hero-size: 42px;
+    --heading-size: 34px;
+    --intro-size: 26px;
+    --small-heading-size: 16px;
+    --body-size: 15px;
+    --gutter: 20px;
+    --section-space: 160px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --hero-size: 51px;
+    --heading-size: 40px;
+    --intro-size: 32px;
+    --small-heading-size: 18px;
+    --body-size: 16px;
+    --gutter: 30px;
+    --section-space: 180px;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-family);
+}
