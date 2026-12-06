@@ -14,6 +14,7 @@ import '../bloc/project_bloc.dart';
 import '../bloc/project_state.dart';
 import '../widgets/contact_form.dart';
 import '../widgets/project_card.dart';
+import '../widgets/project_list_card.dart';
 import '../widgets/portfolio_design.dart';
 
 class PortfolioPage extends StatefulWidget {
@@ -532,38 +533,91 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  Widget _projectSection() {
-    Widget buildProjectCards(List<ProjectEntity> projects) {
-      return Column(
-        children: projects.asMap().entries.map((entry) {
-          final project = entry.value;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: ProjectCard(
-              project: project,
-              onExpanded: (expanded) async {
-                if (expanded) {
-                  await _analytics.logEvent(
-                    name: 'project_expanded',
-                    parameters: {
-                      'project_id': project.id,
-                      'project_title': project.title,
-                    },
-                  );
-                }
-              },
-              onApkDownload: () async {
-                await _analytics.logEvent(
+  Future<void> _openProject(BuildContext context, ProjectEntity project) async {
+    final parameters = {
+      'project_id': project.id,
+      'project_title': project.title,
+    };
+    _analytics.logEvent(name: 'project_expanded', parameters: parameters);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(PortfolioTokens.related),
+        constraints: const BoxConstraints(maxWidth: 1100),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(PortfolioTokens.related),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: SectionHeading(project.title)),
+                  IconButton(
+                    autofocus: true,
+                    tooltip: 'Close project details',
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              ProjectDetails(
+                project: project,
+                onApkDownload: () => _analytics.logEvent(
                   name: 'apk_download_clicked',
-                  parameters: {
-                    'project_id': project.id,
-                    'project_title': project.title,
-                  },
-                );
-              },
-            ),
+                  parameters: parameters,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _projectSection() => RepaintBoundary(
+    key: _projectsKey,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionLabel('Portfolio'),
+        const SizedBox(height: PortfolioTokens.tight),
+        const SectionHeading('Projects'),
+        const SizedBox(height: PortfolioTokens.group),
+        _projectGrid(),
+      ],
+    ),
+  );
+
+  Widget _projectGrid() {
+    Widget buildProjectCards(
+      BuildContext context,
+      List<ProjectEntity> projects,
+    ) {
+      final desktop =
+          MediaQuery.sizeOf(context).width >= PortfolioTokens.desktop;
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = PortfolioTokens.related;
+          final cardWidth = desktop
+              ? (constraints.maxWidth - gap) / 2
+              : constraints.maxWidth;
+          return Wrap(
+            spacing: gap,
+            runSpacing: PortfolioTokens.group,
+            children: [
+              for (final project in projects)
+                SizedBox(
+                  key: ValueKey(project.id),
+                  width: cardWidth,
+                  child: ProjectListCard(
+                    project: project,
+                    onOpen: () => _openProject(context, project),
+                  ),
+                ),
+            ],
           );
-        }).toList(),
+        },
       );
     }
 
@@ -591,49 +645,23 @@ class _PortfolioPageState extends State<PortfolioPage> {
         }
 
         if (state is ProjectLoaded && state.projects.isNotEmpty) {
-          return buildProjectCards(state.projects);
+          return buildProjectCards(context, state.projects);
         }
 
-        if (state is ProjectError) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0x66B00020),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0x99FF6B6B)),
-                ),
-                child: Text(
-                  'Could not fetch projects from Firestore: ${state.message}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onErrorContainer,
-                  ),
-                ),
-              ),
-              buildProjectCards(_resumeProjects()),
-            ],
-          );
-        }
-
+        final message = state is ProjectError
+            ? 'Could not load current projects. Showing saved projects.'
+            : 'No current projects found. Showing saved projects.';
+        final palette = PortfolioPalette.of(context);
+        final width = MediaQuery.sizeOf(context).width;
         return Column(
+          spacing: PortfolioTokens.related,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                'No Firestore projects found yet. Showing local template projects.',
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white70
-                      : Colors.black54,
-                ),
-              ),
+            Text(
+              message,
+              style: PortfolioTokens.body(width).copyWith(color: palette.body),
             ),
-            buildProjectCards(_resumeProjects()),
+            buildProjectCards(context, _resumeProjects()),
           ],
         );
       },
@@ -856,12 +884,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _heroSection(context, profile),
-                  _sectionContainer(
-                    context: context,
-                    key: _projectsKey,
-                    title: 'Projects',
-                    child: _projectSection(),
-                  ),
+                  _projectSection(),
                   _sectionContainer(
                     context: context,
                     key: _aboutKey,

@@ -5,16 +5,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../domain/entities/project_entity.dart';
 import 'lazy_video_player.dart';
 
-class ProjectCard extends StatelessWidget {
-  const ProjectCard({
+class ProjectDetails extends StatelessWidget {
+  const ProjectDetails({
     required this.project,
-    required this.onExpanded,
     required this.onApkDownload,
     super.key,
   });
 
   final ProjectEntity project;
-  final ValueChanged<bool> onExpanded;
   final VoidCallback onApkDownload;
 
   void _showLaunchError(BuildContext context, String message) {
@@ -70,122 +68,84 @@ class ProjectCard extends StatelessWidget {
     final thumbnail = imageUrls.isNotEmpty ? imageUrls.first : '';
     final videoUrl = project.videoUrl.trim();
 
-    return Semantics(
-      label: 'Project ${project.title}',
-      child: Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: isDark ? const Color(0xFF30405E) : const Color(0xFFD3DCF3),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            project.subtitle,
+            style: TextStyle(
+              color: isDark ? const Color(0xFFB8C8E8) : const Color(0xFF465A83),
+            ),
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: EdgeInsets.zero,
-            shape: Border.all(color: Colors.transparent),
-            collapsedShape: Border.all(color: Colors.transparent),
-            iconColor: isDark
-                ? const Color(0xFFAAC0FF)
-                : const Color(0xFF4E6494),
-            collapsedIconColor: isDark
-                ? const Color(0xFFAAC0FF)
-                : const Color(0xFF4E6494),
-            title: Text(
-              project.title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                project.subtitle,
-                style: TextStyle(
-                  color: isDark
-                      ? const Color(0xFFB8C8E8)
-                      : const Color(0xFF465A83),
-                ),
-              ),
-            ),
-            onExpansionChanged: onExpanded,
-            children: [
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: project.techStack
-                    .take(4)
-                    .map((item) => Chip(label: Text(item)))
-                    .toList(),
-              ),
-              if (videoUrl.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: LazyVideoPlayer(
-                    videoUrl: videoUrl,
-                    thumbnailUrl: thumbnail,
-                  ),
-                ),
-              if (imageUrls.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                _ProjectImageStrip(imageUrls: imageUrls),
-              ],
-              const SizedBox(height: 14),
-              Text(
-                project.description,
-                style: TextStyle(
-                  color: isDark
-                      ? const Color(0xFFD0DCFA)
-                      : const Color(0xFF2F3F5E),
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 14),
-              _DetailBlock(title: 'Challenge', content: project.challenge),
-              const SizedBox(height: 8),
-              _DetailBlock(title: 'Solution', content: project.solution),
-              const SizedBox(height: 8),
-              _DetailBlock(title: 'Impact', content: project.impact),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: project.githubUrl.trim().isEmpty
-                        ? null
-                        : () => _openLink(context, project.githubUrl),
-                    icon: const Icon(Icons.code),
-                    label: const Text('GitHub'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: project.demoUrl.trim().isEmpty
-                        ? null
-                        : () => _openLink(context, project.demoUrl),
-                    icon: const Icon(Icons.public),
-                    label: const Text('Live Demo'),
-                  ),
-                  if (apk != null)
-                    Tooltip(
-                      message:
-                          'Version ${apk.version} | ${apk.size} | ${apk.date}',
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          onApkDownload();
-                          await _openLink(context, apk.url);
-                        },
-                        icon: const Icon(Icons.download),
-                        label: const Text('Download APK'),
-                      ),
-                    ),
-                ],
-              ),
-            ],
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: project.techStack
+              .take(4)
+              .map((item) => Chip(label: Text(item)))
+              .toList(),
+        ),
+        if (videoUrl.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: LazyVideoPlayer(videoUrl: videoUrl, thumbnailUrl: thumbnail),
+          ),
+        if (imageUrls.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _ProjectImageStrip(imageUrls: imageUrls),
+        ],
+        const SizedBox(height: 14),
+        Text(
+          project.description,
+          style: TextStyle(
+            color: isDark ? const Color(0xFFD0DCFA) : const Color(0xFF2F3F5E),
+            height: 1.5,
           ),
         ),
-      ),
+        const SizedBox(height: 14),
+        _DetailBlock(title: 'Challenge', content: project.challenge),
+        const SizedBox(height: 8),
+        _DetailBlock(title: 'Solution', content: project.solution),
+        const SizedBox(height: 8),
+        _DetailBlock(title: 'Impact', content: project.impact),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            OutlinedButton.icon(
+              onPressed: project.githubUrl.trim().isEmpty
+                  ? null
+                  : () => _openLink(context, project.githubUrl),
+              icon: const Icon(Icons.code),
+              label: const Text('GitHub'),
+            ),
+            OutlinedButton.icon(
+              onPressed: project.demoUrl.trim().isEmpty
+                  ? null
+                  : () => _openLink(context, project.demoUrl),
+              icon: const Icon(Icons.public),
+              label: const Text('Live Demo'),
+            ),
+            if (apk != null)
+              Tooltip(
+                message: 'Version ${apk.version} | ${apk.size} | ${apk.date}',
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    onApkDownload();
+                    await _openLink(context, apk.url);
+                  },
+                  icon: const Icon(Icons.download),
+                  label: const Text('Download APK'),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
