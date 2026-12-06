@@ -76,6 +76,7 @@ class PortfolioButton extends StatelessWidget {
     required this.onPressed,
     this.variant = PortfolioButtonVariant.primary,
     this.trailingIcon,
+    this.autofocus = false,
     super.key,
   });
 
@@ -83,6 +84,7 @@ class PortfolioButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final PortfolioButtonVariant variant;
   final IconData? trailingIcon;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +95,7 @@ class PortfolioButton extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return TextButton(
       onPressed: onPressed,
+      autofocus: autofocus,
       style:
           TextButton.styleFrom(
             foregroundColor: foreground,

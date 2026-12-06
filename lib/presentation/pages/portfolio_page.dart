@@ -13,8 +13,8 @@ import '../../domain/usecases/submit_lead_use_case.dart';
 import '../bloc/project_bloc.dart';
 import '../bloc/project_state.dart';
 import '../widgets/contact_form.dart';
-import '../widgets/project_card.dart';
 import '../widgets/project_list_card.dart';
+import 'project_details_page.dart';
 import '../widgets/portfolio_design.dart';
 
 class PortfolioPage extends StatefulWidget {
@@ -540,35 +540,14 @@ class _PortfolioPageState extends State<PortfolioPage> {
     };
     _analytics.logEvent(name: 'project_expanded', parameters: parameters);
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(PortfolioTokens.related),
-        constraints: const BoxConstraints(maxWidth: 1100),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(PortfolioTokens.related),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: SectionHeading(project.title)),
-                  IconButton(
-                    autofocus: true,
-                    tooltip: 'Close project details',
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              ProjectDetails(
-                project: project,
-                onApkDownload: () => _analytics.logEvent(
-                  name: 'apk_download_clicked',
-                  parameters: parameters,
-                ),
-              ),
-            ],
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+        builder: (_) => ProjectDetailsPage(
+          project: project,
+          onApkDownload: () => _analytics.logEvent(
+            name: 'apk_download_clicked',
+            parameters: parameters,
           ),
         ),
       ),
