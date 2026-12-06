@@ -16,6 +16,7 @@ class ProjectEntity extends Equatable {
     required this.imageUrls,
     required this.githubUrl,
     required this.demoUrl,
+    this.coverUrl = '',
     this.apkData,
   });
 
@@ -27,6 +28,7 @@ class ProjectEntity extends Equatable {
   final String solution;
   final String impact;
   final List<String> techStack;
+  final String coverUrl;
   final String videoUrl;
   final List<String> imageUrls;
   final String githubUrl;
@@ -43,6 +45,7 @@ class ProjectEntity extends Equatable {
     solution,
     impact,
     techStack,
+    coverUrl,
     videoUrl,
     imageUrls,
     githubUrl,

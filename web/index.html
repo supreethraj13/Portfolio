@@ -17,6 +17,7 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Professional software engineer portfolio featuring high-performance Flutter, web, and mobile projects with technical storytelling.">
   <meta name="keywords" content="flutter developer portfolio, software engineer, mobile apps, web applications, APK downloads, project case studies">
@@ -40,6 +41,7 @@
 
   <title>L D Supreeth Raj | Flutter App Developer</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="design_tokens.css">
 </head>
 <body>
   <!--
@@ -50,6 +52,18 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <main id="portfolio-fallback">
+    <h1>L D Supreeth Raj</h1>
+    <p>Flutter App Developer</p>
+    <p>I build scalable Flutter applications with BLoC and Firebase, focused on performance, reliability, and impactful user experiences.</p>
+    <a href="mailto:supreethrajs@gmail.com">Get in touch</a>
+    <a href="https://github.com/supreethraj13">GitHub</a>
+  </main>
+  <script>
+    window.addEventListener('flutter-first-frame', () => {
+      document.getElementById('portfolio-fallback')?.remove();
+    }, { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

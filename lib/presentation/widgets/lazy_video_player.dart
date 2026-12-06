@@ -4,6 +4,8 @@ import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../../core/theme/portfolio_tokens.dart';
+
 class LazyVideoPlayer extends StatefulWidget {
   const LazyVideoPlayer({
     required this.videoUrl,
@@ -160,7 +162,7 @@ class _LazyVideoPlayerState extends State<LazyVideoPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = PortfolioPalette.of(context);
     return MouseRegion(
       onEnter: (_) async {
         _isHovering = true;
@@ -208,22 +210,16 @@ class _LazyVideoPlayerState extends State<LazyVideoPlayer> {
                       CachedNetworkImage(
                         imageUrl: widget.thumbnailUrl,
                         fit: BoxFit.cover,
-                        placeholder: (_, placeholderUrl) => ColoredBox(
-                          color: isDark
-                              ? const Color(0xFF11131A)
-                              : const Color(0xFFE4EBFB),
-                        ),
-                        errorWidget: (_, failedUrl, error) => ColoredBox(
-                          color: isDark
-                              ? const Color(0xFF11131A)
-                              : const Color(0xFFE4EBFB),
-                        ),
+                        placeholder: (_, placeholderUrl) =>
+                            ColoredBox(color: palette.surface),
+                        errorWidget: (_, failedUrl, error) =>
+                            ColoredBox(color: palette.surface),
                       ),
                       Center(
                         child: Icon(
                           Icons.play_circle_outline,
                           size: 64,
-                          color: isDark ? Colors.white70 : Colors.black45,
+                          color: palette.inkSoft,
                         ),
                       ),
                       if (_videoUnavailable)
@@ -234,10 +230,7 @@ class _LazyVideoPlayerState extends State<LazyVideoPlayer> {
                           child: Text(
                             'Preview unavailable for this video source',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black54,
-                              fontSize: 12,
-                            ),
+                            style: TextStyle(color: palette.body, fontSize: 12),
                           ),
                         ),
                     ],

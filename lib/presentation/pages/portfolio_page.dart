@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
@@ -5,14 +7,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/di/service_locator.dart';
-import '../../domain/entities/apk_data.dart';
+import '../../core/theme/portfolio_tokens.dart';
 import '../../domain/entities/project_entity.dart';
 import '../../domain/usecases/get_profile_use_case.dart';
 import '../../domain/usecases/submit_lead_use_case.dart';
 import '../bloc/project_bloc.dart';
 import '../bloc/project_state.dart';
+import '../widgets/company_logo.dart';
 import '../widgets/contact_form.dart';
-import '../widgets/project_card.dart';
+import '../widgets/hero_collage.dart';
+import '../widgets/motion/floating_chip.dart';
+import '../widgets/motion/motion_tokens.dart';
+import '../widgets/motion/split_text_reveal.dart';
+import '../widgets/project_list_card.dart';
+import 'project_details_page.dart';
+import '../widgets/portfolio_design.dart';
+import '../widgets/portfolio_footer.dart';
+import '../widgets/section_reveal.dart';
+import '../widgets/skill_chip.dart';
 
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
@@ -21,12 +33,16 @@ class PortfolioPage extends StatefulWidget {
     {
       'title': 'Education',
       'body':
-          'Pursuing BE in Information Science at Sir M Visvesvaraya Institute of Technology (2023-2027) with 8.1 GPA, after scoring 86% at MES Kishore Kendra PU College.',
+          'Pursuing BE in Information Science at Sir M Visvesvaraya Institute of Technology (2023-2027) with 8.19 GPA, after scoring 86% at MES Kishore Kendra PU College.',
     },
     {
       'title': 'Leadership & Learning',
       'body':
-          'Solved 190+ LeetCode problems, mentored 25+ students in Flutter during CSOC, and contributed to TechHub and GLUG workshops and ideathons.',
+          'Solved 200+ LeetCode problems, mentored 25+ students in Flutter during CSOC, and contributed to TechHub and GLUG workshops and ideathons.',
+    },
+    {
+      'title': 'Skill Badge',
+      'body': 'AI and Innovation: How MongoDB Enables a Resilient AI Strategy',
     },
   ];
   static const List<String> _defaultSkills = [
@@ -47,10 +63,14 @@ class PortfolioPage extends StatefulWidget {
     _ExperienceItem(
       companyName: 'WhiterApps',
       role: 'Mobile App Developer Intern',
-      time: 'Jan 2026 - Present',
+      time: 'Jan 2026 - Jul 2026',
       mode: 'Remote',
-      about:
-          'Architecting cross-platform Flutter apps with BLoC and integrating Firebase for real-time sync, cloud storage, and secure auth.',
+      points: [
+        'Architecting scalable cross-platform applications using BLoC state management, reducing memory leaks by 15% and reducing unnecessary widget rebuilds across 4+ core app modules.',
+        'Integrating Firebase services for real-time data synchronization, cloud storage, and secure authentication, improving user data-fetch latency by over 200ms.',
+        'Engineered the ResumeBuilder application, embedding an on-device ATS scoring model into the core Flutter pipeline.',
+        'Developed the robust admin panel for Shineetrip, streamlining backend content management and data monitoring workflows for the live production environment.',
+      ],
     ),
   ];
 
@@ -60,6 +80,25 @@ class PortfolioPage extends StatefulWidget {
 
 class _PortfolioPageState extends State<PortfolioPage> {
   final _homeKey = GlobalKey();
+  late final _pageScroll = ScrollController()..addListener(_updateProgress);
+  final _scrollProgress = ValueNotifier(0.0);
+  final _hoveredSkill = ValueNotifier<int?>(null);
+
+  void _updateProgress() {
+    final extent = _pageScroll.position.maxScrollExtent;
+    _scrollProgress.value = extent > 0
+        ? (_pageScroll.offset / extent).clamp(0.0, 1.0)
+        : 0;
+  }
+
+  @override
+  void dispose() {
+    _pageScroll.dispose();
+    _scrollProgress.dispose();
+    _hoveredSkill.dispose();
+    super.dispose();
+  }
+
   final _projectsKey = GlobalKey();
   final _aboutKey = GlobalKey();
   final _experienceKey = GlobalKey();
@@ -88,7 +127,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
     }
     await Scrollable.ensureVisible(
       context,
-      duration: const Duration(milliseconds: 420),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 420),
       curve: Curves.easeOutCubic,
       alignment: 0.08,
     );
@@ -170,254 +211,275 @@ class _PortfolioPageState extends State<PortfolioPage> {
     }
   }
 
-  Widget _sectionContainer({
-    required BuildContext context,
-    required Key key,
-    required String title,
-    required Widget child,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget _contactSection(BuildContext context, _ProfileContent profile) {
+    final palette = PortfolioPalette.of(context);
+    final width = MediaQuery.sizeOf(context).width;
     return RepaintBoundary(
-      key: key,
-      child: Container(
-        width: double.infinity,
-        margin: const EdgeInsets.symmetric(vertical: 16),
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          color: isDark ? const Color(0xCC141C2B) : const Color(0xF7FFFFFF),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2A3650) : const Color(0xFFD3DCF3),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              label: title,
-              child: Text(
-                title,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _heroSection(
-    BuildContext context,
-    bool mobile,
-    _ProfileContent profile,
-  ) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final avatarSize = mobile ? 120.0 : 176.0;
-    final titleSize = mobile ? 36.0 : 52.0;
-    final avatar = ClipOval(
-      child: Image.asset(
-        'assets/images/supreeth_profile.jpg',
-        width: avatarSize,
-        height: avatarSize,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: avatarSize,
-          height: avatarSize,
-          color: isDark ? const Color(0xFF1E2433) : const Color(0xFFE2EAFB),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.person,
-            size: 48,
-            color: isDark ? Colors.white70 : const Color(0xFF4A5D84),
-          ),
-        ),
-      ),
-    );
-
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          profile.name,
-          style: TextStyle(
-            fontSize: titleSize,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.8,
-            height: 1.06,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          profile.role,
-          style: TextStyle(
-            fontSize: 20,
-            color: isDark ? const Color(0xFFB8C8E8) : const Color(0xFF465A83),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          profile.summary,
-          style: TextStyle(
-            fontSize: 16,
-            color: isDark ? const Color(0xFFD0DCFA) : const Color(0xFF2F3F5E),
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            Chip(
-              avatar: const Icon(Icons.location_on_outlined, size: 16),
-              label: Text(profile.location),
-            ),
-            Chip(
-              avatar: const Icon(Icons.email_outlined, size: 16),
-              label: Text(profile.email),
-            ),
-            Chip(
-              avatar: const Icon(Icons.call_outlined, size: 16),
-              label: Text(profile.phone),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            FilledButton.icon(
-              onPressed: profile.resumeUrl.isEmpty
-                  ? null
-                  : () => _openExternalUrl(
-                      context,
-                      profile.resumeUrl,
-                      resumeLink: true,
-                    ),
-              icon: const Icon(Icons.description_outlined),
-              label: const Text('View Resume'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _scrollTo(_contactKey),
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Let\'s Connect'),
-            ),
-          ],
-        ),
-      ],
-    );
-
-    if (mobile) {
-      return Column(
+      key: _contactKey,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          text,
-          const SizedBox(height: 20),
-          Align(alignment: Alignment.center, child: avatar),
+          _sectionTitle('Contact', 'Get in touch'),
+          const SizedBox(height: PortfolioTokens.related),
+          RevealStep(
+            delay: RevealStep.contentDelay,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.contactIntro,
+                  style: PortfolioTokens.body(
+                    width,
+                  ).copyWith(color: palette.body),
+                ),
+                const SizedBox(height: PortfolioTokens.related),
+                Wrap(
+                  spacing: PortfolioTokens.tight,
+                  runSpacing: PortfolioTokens.tight,
+                  children: [
+                    for (final link in {
+                      profile.email: Uri(
+                        scheme: 'mailto',
+                        path: profile.email,
+                      ).toString(),
+                      profile.phone: Uri(
+                        scheme: 'tel',
+                        path: profile.phone.replaceAll(' ', ''),
+                      ).toString(),
+                      'LinkedIn': profile.linkedInUrl,
+                      'GitHub': profile.githubUrl,
+                    }.entries)
+                      PortfolioButton(
+                        label: link.key,
+                        variant: PortfolioButtonVariant.secondary,
+                        onPressed: link.value.isEmpty
+                            ? null
+                            : () => _openExternalUrl(context, link.value),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: PortfolioTokens.group),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: ContactForm(submitLeadUseCase: _submitLeadUseCase),
+                ),
+              ],
+            ),
+          ),
         ],
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x5598B4FF), Color(0x2222D3EE)],
-        ),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: isDark ? const Color(0xFF0E1523) : const Color(0xFFFFFFFF),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: text),
-            const SizedBox(width: 24),
-            avatar,
-          ],
-        ),
       ),
     );
   }
 
-  Widget _aboutStory(
-    BuildContext context,
-    List<Map<String, String>> aboutItems,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      children: aboutItems.map((item) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? const Color(0xFF30405E) : const Color(0xFFD3DCF3),
+  Widget _heroSection(BuildContext context, _ProfileContent profile) {
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final heading = PortfolioTokens.hero(width).copyWith(color: palette.ink);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
+    // Keep the role above 3:1 even at the start of the section fade.
+    final roleColor = Theme.of(context).brightness == Brightness.light
+        ? Color.lerp(palette.muted, palette.ink, .12)
+        : palette.muted;
+
+    final text = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            headingLevel: 1,
+            label: '${profile.name} ${profile.role}',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SplitTextReveal(
+                  profile.name,
+                  style: heading,
+                  letters: true,
+                  distance: 24,
+                ),
+                SplitTextReveal(
+                  profile.role,
+                  style: heading,
+                  endColor: roleColor,
+                  distance: 24,
+                  delay: MotionTokens.lineGap,
+                ),
+              ],
             ),
-            color: isDark ? const Color(0x99202B40) : const Color(0xFFF2F6FF),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: PortfolioTokens.related),
+          Text(profile.summary, style: body),
+          const SizedBox(height: PortfolioTokens.related),
+          Wrap(
+            spacing: PortfolioTokens.tight,
+            runSpacing: PortfolioTokens.tight,
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                margin: const EdgeInsets.only(top: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF7C9CFF).withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: Color(0xFFAAC0FF),
-                ),
+              PortfolioButton(
+                label: "Let's Connect",
+                magnetic: true,
+                onPressed: () => _scrollTo(_contactKey),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item['title']!,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 19,
+              PortfolioButton(
+                label: 'View Resume',
+                magnetic: true,
+                trailingIcon: Icons.arrow_outward,
+                variant: PortfolioButtonVariant.secondary,
+                onPressed: profile.resumeUrl.isEmpty
+                    ? null
+                    : () => _openExternalUrl(
+                        context,
+                        profile.resumeUrl,
+                        resumeLink: true,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    _markdownText(
-                      item['body']!,
-                      TextStyle(
-                        color: isDark
-                            ? const Color(0xFFD3DDF5)
-                            : const Color(0xFF3A4A69),
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
-        );
-      }).toList(),
+          const SizedBox(height: PortfolioTokens.group),
+          Text(profile.location, style: body),
+          Text(profile.email, style: body),
+          Text(profile.phone, style: body),
+        ],
+      ),
+    );
+
+    return RepaintBoundary(
+      key: _homeKey,
+      child: SectionReveal(
+        onLoad: true,
+        staggered: true,
+        duration: const Duration(milliseconds: 2100),
+        child: width >= PortfolioTokens.desktop
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  final panelWidth =
+                      (constraints.maxWidth - PortfolioTokens.group) * .60;
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: PortfolioTokens.group,
+                    children: [
+                      Expanded(child: text),
+                      SizedBox(
+                        width: panelWidth,
+                        child: const HeroCollage(desktop: true),
+                      ),
+                    ],
+                  );
+                },
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: PortfolioTokens.group,
+                children: [text, const HeroCollage(desktop: false)],
+              ),
+      ),
+    );
+  }
+
+  Widget _aboutStory(BuildContext context, _ProfileContent profile) {
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
+    final heading = PortfolioTokens.smallHeading(
+      width,
+    ).copyWith(color: palette.ink, fontWeight: FontWeight.w600);
+    Widget defaultPortrait() => Image.asset(
+      'assets/images/supreeth_profile.jpg',
+      fit: BoxFit.cover,
+      semanticLabel: 'Portrait of ${profile.name}',
+    );
+    final portrait = AspectRatio(
+      aspectRatio: 4 / 5,
+      child: profile.aboutImageUrl.isEmpty
+          ? defaultPortrait()
+          : Image.network(
+              profile.aboutImageUrl,
+              fit: BoxFit.cover,
+              semanticLabel: 'Portrait of ${profile.name}',
+              errorBuilder: (_, _, _) => defaultPortrait(),
+            ),
+    );
+    final intro = Text(
+      profile.aboutIntro,
+      style: PortfolioTokens.intro(width).copyWith(color: palette.ink),
+    );
+
+    return RepaintBoundary(
+      key: _aboutKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: PortfolioTokens.group,
+        children: [
+          _sectionTitle('Profile', 'About'),
+          RevealStep(
+            delay: RevealStep.contentDelay,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.group,
+              children: [
+                if (width >= PortfolioTokens.desktop)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: PortfolioTokens.group,
+                    children: [
+                      Expanded(flex: 3, child: portrait),
+                      Expanded(flex: 5, child: intro),
+                    ],
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: PortfolioTokens.related,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        child: portrait,
+                      ),
+                      intro,
+                    ],
+                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: PortfolioTokens.related,
+                  children: [
+                    for (final item in profile.aboutItems)
+                      if (width >= PortfolioTokens.tablet)
+                        Row(
+                          spacing: PortfolioTokens.related,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                headingLevel: 3,
+                                child: Text(item['title']!, style: heading),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: _markdownText(item['body']!, body),
+                            ),
+                          ],
+                        )
+                      else
+                        Column(
+                          spacing: PortfolioTokens.tight,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              headingLevel: 3,
+                              child: Text(item['title']!, style: heading),
+                            ),
+                            _markdownText(item['body']!, body),
+                          ],
+                        ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -425,99 +487,150 @@ class _PortfolioPageState extends State<PortfolioPage> {
     BuildContext context,
     List<_ExperienceItem> experiences,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      children: experiences.map((experience) {
-        return Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? const Color(0xFF30405E) : const Color(0xFFD3DCF3),
-            ),
-            color: isDark ? const Color(0x99202B40) : const Color(0xFFF2F6FF),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                margin: const EdgeInsets.only(top: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF22D3EE).withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.work_outline,
-                  size: 18,
-                  color: Color(0xFF22D3EE),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      experience.companyName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 19,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      experience.role,
-                      style: TextStyle(
-                        color: isDark
-                            ? const Color(0xFFD8E4FF)
-                            : const Color(0xFF49608E),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (experience.time.isNotEmpty ||
-                        experience.mode.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (experience.time.isNotEmpty)
-                            Chip(
-                              avatar: const Icon(Icons.schedule, size: 16),
-                              label: Text(experience.time),
-                            ),
-                          if (experience.mode.isNotEmpty)
-                            Chip(
-                              avatar: const Icon(
-                                Icons.business_center_outlined,
-                                size: 16,
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
+    final heading = PortfolioTokens.smallHeading(
+      width,
+    ).copyWith(color: palette.ink, fontWeight: FontWeight.w600);
+
+    var pointIndex = 1;
+    return _editorialSection(
+      key: _experienceKey,
+      label: 'Work',
+      title: 'Experience',
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: PortfolioTokens.group,
+        children: [
+          for (final experience in experiences)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.related,
+              children: [
+                RevealStep(
+                  delay: RevealStep.contentDelay,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: PortfolioTokens.tight,
+                      children: [
+                        CompanyLogo(
+                          company: experience.companyName,
+                          logoUrl: experience.logoUrl,
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Semantics(
+                                headingLevel: 3,
+                                child: Text(
+                                  experience.companyName,
+                                  style: heading,
+                                ),
                               ),
-                              label: Text(experience.mode),
-                            ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    _markdownText(
-                      experience.about,
-                      TextStyle(
-                        color: isDark
-                            ? const Color(0xFFD3DDF5)
-                            : const Color(0xFF3A4A69),
-                        height: 1.55,
-                      ),
+                              Text(
+                                experience.role,
+                                style: body.copyWith(color: palette.ink),
+                              ),
+                              if (experience.time.isNotEmpty ||
+                                  experience.mode.isNotEmpty)
+                                Text(
+                                  [experience.time, experience.mode]
+                                      .where((value) => value.isNotEmpty)
+                                      .join(' · '),
+                                  style: body,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
+                Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.list,
+                  child: Column(
+                    spacing: PortfolioTokens.tight,
+                    children: [
+                      for (final point in experience.points)
+                        TimelineMotion(
+                          delay:
+                              RevealStep.contentDelay +
+                              Duration(
+                                milliseconds: (pointIndex++ * 90).clamp(0, 600),
+                              ),
+                          duration: MotionTokens.tint,
+                          builder: (context, progress, child) {
+                            final t = Curves.easeOutCubic.transform(progress);
+                            return Transform.translate(
+                              offset: Offset(-22 * (1 - t), 0),
+                              child: Opacity(
+                                opacity: .75 + .25 * t,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Semantics(
+                            container: true,
+                            role: SemanticsRole.listItem,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: PortfolioTokens.tight,
+                              children: [
+                                ExcludeSemantics(child: Text('•', style: body)),
+                                Expanded(child: _markdownText(point, body)),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String label, String title) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: PortfolioTokens.tight,
+    children: [
+      RevealStep(child: SectionLabel(label)),
+      RevealStep(delay: RevealStep.headingDelay, child: SectionHeading(title)),
+    ],
+  );
+
+  Widget _editorialSection({
+    required Key key,
+    required String label,
+    required String title,
+    required Widget content,
+  }) {
+    final desktop = MediaQuery.sizeOf(context).width >= PortfolioTokens.desktop;
+    final titleBlock = _sectionTitle(label, title);
+    return RepaintBoundary(
+      key: key,
+      child: desktop
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.group,
+              children: [
+                Expanded(child: titleBlock),
+                Expanded(flex: 2, child: content),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.related,
+              children: [titleBlock, content],
+            ),
     );
   }
 
@@ -530,7 +643,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
         spans.add(
           TextSpan(
             text: part,
-            style: bold ? const TextStyle(fontWeight: FontWeight.w700) : null,
+            style: bold ? const TextStyle(fontWeight: FontWeight.w600) : null,
           ),
         );
       }
@@ -540,103 +653,87 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return Text.rich(TextSpan(style: style, children: spans));
   }
 
-  Widget _skillsGrid(List<String> skills) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final crossAxisCount = constraints.maxWidth > 900
-            ? 4
-            : constraints.maxWidth > 600
-            ? 3
-            : 2;
-        const spacing = 8.0;
-        final tileWidth =
-            (constraints.maxWidth - ((crossAxisCount - 1) * spacing)) /
-            crossAxisCount;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: skills.map((name) {
-            return SizedBox(
-              width: tileWidth,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0x557C9CFF)
-                              : const Color(0x337C9CFF),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.auto_awesome,
-                          size: 16,
-                          color: isDark
-                              ? const Color(0xFFD8E4FF)
-                              : const Color(0xFF49608E),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
+  Widget _skillsSection(List<String> skills) => _editorialSection(
+    key: _skillsKey,
+    label: 'Toolkit',
+    title: 'Skills',
+    content: Wrap(
+      spacing: PortfolioTokens.tight,
+      runSpacing: PortfolioTokens.tight,
+      children: [
+        for (var i = 0; i < skills.length; i++)
+          RevealStep(
+            delay:
+                RevealStep.contentDelay +
+                Duration(milliseconds: (i * 48).clamp(0, 700)),
+            duration: const Duration(milliseconds: 600),
+            child: FloatingChip(
+              index: i,
+              active: _hoveredSkill,
+              child: SkillChip(name: _skillName(skills[i])),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  String _skillName(String name) => switch (name.toLowerCase()) {
+    'git' => 'Git',
+    'github' => 'GitHub',
+    'javascript' => 'JavaScript',
+    'css' => 'CSS',
+    _ => name,
+  };
+
+  void _logProjectOpen(ProjectEntity project) {
+    _analytics.logEvent(
+      name: 'project_expanded',
+      parameters: {'project_id': project.id, 'project_title': project.title},
     );
   }
 
-  Widget _projectSection() {
-    Widget buildProjectCards(List<ProjectEntity> projects) {
-      return Column(
-        children: projects.asMap().entries.map((entry) {
-          final project = entry.value;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: ProjectCard(
-              project: project,
-              onExpanded: (expanded) async {
-                if (expanded) {
-                  await _analytics.logEvent(
-                    name: 'project_expanded',
-                    parameters: {
-                      'project_id': project.id,
-                      'project_title': project.title,
-                    },
-                  );
-                }
-              },
-              onApkDownload: () async {
-                await _analytics.logEvent(
-                  name: 'apk_download_clicked',
-                  parameters: {
-                    'project_id': project.id,
-                    'project_title': project.title,
-                  },
-                );
-              },
-            ),
+  Widget _projectSection() => RepaintBoundary(
+    key: _projectsKey,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Portfolio', 'Projects'),
+        const SizedBox(height: PortfolioTokens.group),
+        RevealStep(delay: RevealStep.contentDelay, child: _projectGrid()),
+      ],
+    ),
+  );
+
+  Widget _projectGrid() {
+    Widget buildProjectCards(
+      BuildContext context,
+      List<ProjectEntity> projects,
+    ) {
+      final desktop =
+          MediaQuery.sizeOf(context).width >= PortfolioTokens.desktop;
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = PortfolioTokens.related;
+          final cardWidth = desktop
+              ? (constraints.maxWidth - gap) / 2
+              : constraints.maxWidth;
+          return Wrap(
+            spacing: gap,
+            runSpacing: PortfolioTokens.group,
+            children: [
+              for (final project in projects)
+                SizedBox(
+                  key: ValueKey(project.id),
+                  width: cardWidth,
+                  child: ProjectListCard(
+                    project: project,
+                    uri: projectDetailsUri(project.id),
+                    onOpen: () => _logProjectOpen(project),
+                  ),
+                ),
+            ],
           );
-        }).toList(),
+        },
       );
     }
 
@@ -664,161 +761,204 @@ class _PortfolioPageState extends State<PortfolioPage> {
         }
 
         if (state is ProjectLoaded && state.projects.isNotEmpty) {
-          return buildProjectCards(state.projects);
+          return buildProjectCards(context, state.projects);
         }
 
-        if (state is ProjectError) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0x66B00020),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0x99FF6B6B)),
-                ),
-                child: Text(
-                  'Could not fetch projects from Firestore: ${state.message}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onErrorContainer,
-                  ),
-                ),
-              ),
-              buildProjectCards(_resumeProjects()),
-            ],
-          );
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                'No Firestore projects found yet. Showing local template projects.',
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white70
-                      : Colors.black54,
-                ),
-              ),
-            ),
-            buildProjectCards(_resumeProjects()),
-          ],
+        final message = state is ProjectError
+            ? 'Projects couldn’t load. Please try again later.'
+            : 'No projects are available yet.';
+        final palette = PortfolioPalette.of(context);
+        final width = MediaQuery.sizeOf(context).width;
+        return Text(
+          message,
+          style: PortfolioTokens.body(width).copyWith(color: palette.body),
         );
       },
     );
   }
 
-  List<ProjectEntity> _resumeProjects() {
-    return const [
-      ProjectEntity(
-        id: 'favplaces',
-        title: 'FavPlaces - Personal Location Journal',
-        subtitle: 'Flutter, SQLite, Google Maps API',
-        description:
-            'Feature-rich journaling app to catalog places with high-resolution images, custom metadata, and precise GPS coordinates.',
-        challenge:
-            'Build a location journal that works smoothly with map selection and keeps data reliable offline.',
-        solution:
-            'Integrated Google Maps for location picking and previews, and used SQLite with Provider for robust local state and storage.',
-        impact:
-            'Created a dependable offline-first experience for personal place tracking with rich contextual details.',
-        techStack: ['Flutter', 'SQLite', 'Google Maps API', 'Provider', 'Dart'],
-        videoUrl: '',
-        imageUrls: [
-          'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=1200&q=80',
-        ],
-        githubUrl: 'https://github.com/search?q=FavPlaces',
-        demoUrl: '',
-        apkData: ApkData(
-          url: '/downloads/favplaces_v1.0.0_2026-01-05.apk',
-          version: '1.0.0',
-          size: '24 MB',
-          date: '2026-01-05',
-        ),
-      ),
-      ProjectEntity(
-        id: 'suraksha-setu',
-        title: 'SURAKSHA-SETU - Tourist Safety Monitoring',
-        subtitle: 'Flutter, Google Maps API, Blockchain',
-        description:
-            'Smart India Hackathon 2025 project focused on live tracking, geospatial visualization, and emergency safety workflows.',
-        challenge:
-            'Enable proactive tourist safety monitoring with real-time alerts while preserving identity trust and low-bandwidth performance.',
-        solution:
-            'Built geofencing-based safety scoring, multi-channel SOS alerts with live coordinates, and blockchain DID-based verification.',
-        impact:
-            'Improved incident response and situational awareness in high-risk zones through automated safety intelligence.',
-        techStack: ['Flutter', 'Google Maps API', 'Blockchain DID', 'Provider'],
-        videoUrl: '',
-        imageUrls: [
-          'https://images.unsplash.com/photo-1526498460520-4c246339dccb?w=1200&q=80',
-        ],
-        githubUrl: 'https://github.com/search?q=Tourist',
-        demoUrl: '',
-      ),
-    ];
-  }
-
-  PreferredSizeWidget _buildAppBar(
-    BuildContext context,
-    bool mobile,
-    String resumeUrl,
-  ) {
+  PreferredSizeWidget _buildAppBar(BuildContext context, String resumeUrl) {
+    final palette = PortfolioPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.sizeOf(context).width;
+    const inlineNavigationWidth = 1120;
+    final compact =
+        width < inlineNavigationWidth ||
+        MediaQuery.textScalerOf(context).scale(14) > 16;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final items = _navItems();
-    if (mobile) {
-      return AppBar(
-        title: const Text('Supreeth Raj'),
-        actions: [
-          IconButton(
-            onPressed: () => _toggleTheme(context),
-            tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-          ),
-          IconButton(
-            onPressed: resumeUrl.isEmpty
-                ? null
-                : () => _openExternalUrl(context, resumeUrl, resumeLink: true),
-            tooltip: 'Resume',
-            icon: const Icon(Icons.description_outlined),
-          ),
-        ],
-      );
-    }
+
     return AppBar(
-      title: const Text('Supreeth Raj'),
-      actions: [
-        IconButton(
-          onPressed: () => _toggleTheme(context),
-          tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-          icon: Icon(
-            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-          ),
+      flexibleSpace: MediaQuery.disableAnimationsOf(context)
+          ? null
+          : Align(
+              alignment: Alignment.topCenter,
+              child: IgnorePointer(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _scrollProgress,
+                  builder: (context, progress, child) => FractionallySizedBox(
+                    widthFactor: progress,
+                    alignment: Alignment.centerLeft,
+                    child: child,
+                  ),
+                  child: SizedBox(
+                    height: 2,
+                    child: ColoredBox(color: palette.ink),
+                  ),
+                ),
+              ),
+            ),
+      automaticallyImplyLeading: false,
+      centerTitle: false,
+      titleSpacing: 0,
+      toolbarHeight: 64,
+      backgroundColor: palette.bg,
+      foregroundColor: palette.ink,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      title: PortfolioWrapper(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Supreeth Raj',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: PortfolioTokens.smallHeading(
+                  width,
+                ).copyWith(fontWeight: FontWeight.w600, color: palette.ink),
+              ),
+            ),
+            Semantics(
+              container: true,
+              label: 'Main navigation',
+              role: SemanticsRole.navigation,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (compact)
+                    PopupMenuButton<_NavItem>(
+                      tooltip: 'Open navigation menu',
+                      icon: const Icon(Icons.menu),
+                      color: palette.surface,
+                      iconColor: palette.ink,
+                      requestFocus: true,
+                      elevation: 0,
+                      surfaceTintColor: Colors.transparent,
+                      popUpAnimationStyle: reduceMotion
+                          ? AnimationStyle.noAnimation
+                          : null,
+                      style: IconButton.styleFrom(foregroundColor: palette.ink)
+                          .copyWith(
+                            side: WidgetStateProperty.resolveWith(
+                              (states) => states.contains(WidgetState.focused)
+                                  ? BorderSide(color: palette.ink, width: 2)
+                                  : BorderSide.none,
+                            ),
+                          ),
+                      onSelected: (item) => item.onTap(),
+                      itemBuilder: (_) => [
+                        for (final item in items)
+                          PopupMenuItem(
+                            value: item,
+                            child: _MenuNavLabel(
+                              item.label,
+                              color: palette.ink,
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 280),
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    for (final item in items)
+                      TextButton(
+                        onPressed: item.onTap,
+                        style:
+                            TextButton.styleFrom(
+                              foregroundColor: palette.ink,
+                              minimumSize: const Size(44, 44),
+                              animationDuration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 400),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              textStyle: PortfolioTokens.body(width),
+                            ).copyWith(
+                              side: WidgetStateProperty.resolveWith(
+                                (states) => states.contains(WidgetState.focused)
+                                    ? BorderSide(color: palette.ink, width: 2)
+                                    : BorderSide.none,
+                              ),
+                              foregroundBuilder: (context, states, child) =>
+                                  _NavUnderline(
+                                    visible:
+                                        states.contains(WidgetState.hovered) ||
+                                        states.contains(WidgetState.focused),
+                                    color: palette.ink,
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 280),
+                                    child: child!,
+                                  ),
+                            ),
+                        child: Text(item.label),
+                      ),
+                  IconButton(
+                    onPressed: () => _toggleTheme(context),
+                    tooltip: isDark
+                        ? 'Switch to light mode'
+                        : 'Switch to dark mode',
+                    icon: AnimatedSwitcher(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 400),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: RotationTransition(
+                          turns: Tween<double>(
+                            begin: -.18,
+                            end: 0,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: Icon(
+                        isDark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        key: ValueKey(isDark),
+                      ),
+                    ),
+                    style: IconButton.styleFrom(foregroundColor: palette.ink)
+                        .copyWith(
+                          side: WidgetStateProperty.resolveWith(
+                            (states) => states.contains(WidgetState.focused)
+                                ? BorderSide(color: palette.ink, width: 2)
+                                : BorderSide.none,
+                          ),
+                        ),
+                  ),
+                  const SizedBox(width: PortfolioTokens.tight),
+                  PortfolioButton(
+                    label: 'Resume',
+                    magnetic: true,
+                    onPressed: resumeUrl.isEmpty
+                        ? null
+                        : () => _openExternalUrl(
+                            context,
+                            resumeUrl,
+                            resumeLink: true,
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        ...items.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: TextButton(onPressed: item.onTap, child: Text(item.label)),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: FilledButton.icon(
-            onPressed: resumeUrl.isEmpty
-                ? null
-                : () => _openExternalUrl(context, resumeUrl, resumeLink: true),
-            icon: const Icon(Icons.description_outlined),
-            label: const Text('Resume'),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -835,10 +975,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
-    final mobile = width < 900;
-    final items = _navItems();
+    final sectionSpace = PortfolioTokens.sectionSpace(width);
+    final palette = PortfolioPalette.of(context);
     final fallbackProfile = _ProfileContent(
       name: 'L D Supreeth Raj',
       role: 'Flutter App Developer',
@@ -852,6 +991,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
       linkedInUrl: _defaultLinkedInUrl,
       contactIntro:
           'Open to internships and collaboration opportunities. Reach out and I will get back quickly.',
+      aboutImageUrl: '',
+      aboutIntro:
+          'I’m pursuing a BE in Information Science. I’ve mentored students in Flutter and contributed to TechHub and GLUG workshops and ideathons.',
       skills: PortfolioPage._defaultSkills,
       aboutItems: PortfolioPage._defaultAboutItems,
       experiences: PortfolioPage._defaultExperiences,
@@ -861,180 +1003,180 @@ class _PortfolioPageState extends State<PortfolioPage> {
       future: _profileFuture,
       builder: (context, snapshot) {
         final profile = _ProfileContent.fromMap(snapshot.data, fallbackProfile);
+        final resumeUri = Uri.tryParse(profile.resumeUrl);
 
         return Scaffold(
-          appBar: _buildAppBar(context, mobile, profile.resumeUrl),
-          drawer: mobile
-              ? Drawer(
-                  child: ListView(
-                    children: [
-                      const DrawerHeader(
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Text(
-                            'Navigate',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      ...items.map(
-                        (item) => ListTile(
-                          title: Text(item.label),
-                          onTap: () async {
-                            Navigator.of(context).pop();
-                            await item.onTap();
-                          },
-                        ),
-                      ),
-                      ListTile(
-                        title: const Text('Resume'),
-                        leading: const Icon(Icons.description_outlined),
-                        onTap: () async {
-                          Navigator.of(context).pop();
-                          await _openExternalUrl(
-                            context,
-                            profile.resumeUrl,
-                            resumeLink: true,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                )
-              : null,
-          body: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: isDark
-                    ? const [Color(0xFF0A1020), Color(0xFF080A12)]
-                    : const [Color(0xFFF4F7FF), Color(0xFFEAF0FF)],
-              ),
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _sectionContainer(
-                        context: context,
-                        key: _homeKey,
-                        title: 'Home',
-                        child: _heroSection(context, mobile, profile),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _projectsKey,
-                        title: 'Projects',
-                        child: _projectSection(),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _aboutKey,
-                        title: 'About',
-                        child: _aboutStory(context, profile.aboutItems),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _experienceKey,
-                        title: 'Experience',
-                        child: _experienceStory(context, profile.experiences),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _skillsKey,
-                        title: 'Skills',
-                        child: _skillsGrid(profile.skills),
-                      ),
-                      _sectionContainer(
-                        context: context,
-                        key: _contactKey,
-                        title: 'Contact',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profile.contactIntro,
-                              style: TextStyle(
-                                color: isDark
-                                    ? const Color(0xFFD0DCFA)
-                                    : const Color(0xFF2F3F5E),
-                                height: 1.5,
+          appBar: _buildAppBar(context, profile.resumeUrl),
+          backgroundColor: PortfolioPalette.of(context).bg,
+          body: Stack(
+            children: [
+              SingleChildScrollView(
+                controller: _pageScroll,
+                child: Column(
+                  spacing: sectionSpace,
+                  children: [
+                    Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      role: SemanticsRole.main,
+                      child: Column(
+                        spacing: sectionSpace,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(top: sectionSpace),
+                            child: PortfolioWrapper(
+                              child: Column(
+                                spacing: sectionSpace,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _heroSection(context, profile),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1160,
+                                    ),
+                                    child: _projectSection(),
+                                  ),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1160,
+                                    ),
+                                    child: _aboutStory(context, profile),
+                                  ),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1360,
+                                    ),
+                                    child: _experienceStory(
+                                      context,
+                                      profile.experiences,
+                                    ),
+                                  ),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1360,
+                                    ),
+                                    child: _skillsSection(profile.skills),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                Chip(
-                                  avatar: const Icon(
-                                    Icons.email_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(profile.email),
+                          ),
+                          ColoredBox(
+                            color: palette.surface,
+                            child: PortfolioWrapper(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: PortfolioTokens.group,
                                 ),
-                                Chip(
-                                  avatar: const Icon(
-                                    Icons.call_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(profile.phone),
+                                child: SectionReveal(
+                                  staggered: true,
+                                  duration: const Duration(milliseconds: 1160),
+                                  child: _contactSection(context, profile),
                                 ),
-                              ],
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: profile.linkedInUrl.isEmpty
-                                      ? null
-                                      : () => _openExternalUrl(
-                                          context,
-                                          profile.linkedInUrl,
-                                        ),
-                                  icon: const Icon(Icons.person),
-                                  label: const Text('LinkedIn'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: profile.githubUrl.isEmpty
-                                      ? null
-                                      : () => _openExternalUrl(
-                                          context,
-                                          profile.githubUrl,
-                                        ),
-                                  icon: const Icon(Icons.code),
-                                  label: const Text('GitHub'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            const Divider(height: 1),
-                            const SizedBox(height: 16),
-                            ContactForm(submitLeadUseCase: _submitLeadUseCase),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
+                    ),
+                    SectionReveal(
+                      child: PortfolioFooter(
+                        name: profile.name,
+                        github: Uri.tryParse(profile.githubUrl),
+                        linkedIn: Uri.tryParse(profile.linkedInUrl),
+                        resume: resumeUri == null
+                            ? null
+                            : _normalizeResumeUri(resumeUri),
+                        onContact: () => _scrollTo(_contactKey),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ),
         );
       },
     );
   }
+}
+
+class _MenuNavLabel extends StatefulWidget {
+  const _MenuNavLabel(
+    this.label, {
+    required this.color,
+    required this.duration,
+  });
+
+  final String label;
+  final Color color;
+  final Duration duration;
+
+  @override
+  State<_MenuNavLabel> createState() => _MenuNavLabelState();
+}
+
+class _MenuNavLabelState extends State<_MenuNavLabel> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = Focus.maybeOf(context)?.hasFocus ?? false;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _NavUnderline(
+          visible: _hovered || focused,
+          color: widget.color,
+          duration: widget.duration,
+          child: Text(widget.label, style: TextStyle(color: widget.color)),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavUnderline extends StatelessWidget {
+  const _NavUnderline({
+    required this.visible,
+    required this.color,
+    required this.duration,
+    required this.child,
+  });
+
+  final bool visible;
+  final Color color;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Padding(padding: const EdgeInsets.only(bottom: 3), child: child),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: visible ? 1 : 0),
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: SizedBox(height: 1, child: ColoredBox(color: color)),
+          builder: (context, value, child) => Transform.scale(
+            alignment: Alignment.centerLeft,
+            scaleX: value,
+            child: child,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _NavItem {
@@ -1050,14 +1192,16 @@ class _ExperienceItem {
     required this.role,
     required this.time,
     required this.mode,
-    required this.about,
+    required this.points,
+    this.logoUrl = '',
   });
 
   final String companyName;
+  final String logoUrl;
   final String role;
   final String time;
   final String mode;
-  final String about;
+  final List<String> points;
 }
 
 class _ProfileContent {
@@ -1072,6 +1216,8 @@ class _ProfileContent {
     required this.githubUrl,
     required this.linkedInUrl,
     required this.contactIntro,
+    required this.aboutImageUrl,
+    required this.aboutIntro,
     required this.skills,
     required this.aboutItems,
     required this.experiences,
@@ -1087,6 +1233,8 @@ class _ProfileContent {
   final String githubUrl;
   final String linkedInUrl;
   final String contactIntro;
+  final String aboutImageUrl;
+  final String aboutIntro;
   final List<String> skills;
   final List<Map<String, String>> aboutItems;
   final List<_ExperienceItem> experiences;
@@ -1107,6 +1255,8 @@ class _ProfileContent {
       githubUrl: _string(source['githubUrl'], fallback.githubUrl),
       linkedInUrl: _string(source['linkedInUrl'], fallback.linkedInUrl),
       contactIntro: _string(source['contactIntro'], fallback.contactIntro),
+      aboutImageUrl: _string(source['aboutImageUrl'], fallback.aboutImageUrl),
+      aboutIntro: _string(source['aboutIntro'], fallback.aboutIntro),
       skills: _stringList(source['skills'], fallback.skills),
       aboutItems: _aboutList(source['aboutItems'], fallback.aboutItems),
       experiences: _experienceList(source['experiences'], fallback.experiences),
@@ -1151,6 +1301,23 @@ class _ProfileContent {
     return mapped.isEmpty ? fallback : mapped;
   }
 
+  static List<String> _experiencePoints(String about) {
+    // Legacy profile entries use inline markers such as "1> ...2> ...".
+    final markers = RegExp(r'(\d+)\s*>\s*').allMatches(about).toList();
+    if (markers.isEmpty || markers.first.start != 0) return [about];
+
+    final points = <String>[];
+    for (var i = 0; i < markers.length; i++) {
+      final marker = markers[i];
+      if (int.tryParse(marker.group(1)!) != i + 1) return [about];
+      final end = i + 1 < markers.length ? markers[i + 1].start : about.length;
+      final point = about.substring(marker.end, end).trim();
+      if (point.isEmpty) return [about];
+      points.add(point);
+    }
+    return points;
+  }
+
   static List<_ExperienceItem> _experienceList(
     Object? value,
     List<_ExperienceItem> fallback,
@@ -1174,10 +1341,11 @@ class _ProfileContent {
       mapped.add(
         _ExperienceItem(
           companyName: companyName,
+          logoUrl: item['logoUrl']?.toString().trim() ?? '',
           role: role,
           time: time,
           mode: mode,
-          about: about,
+          points: _experiencePoints(about),
         ),
       );
     }

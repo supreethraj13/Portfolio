@@ -7,6 +7,8 @@ import 'core/theme/app_theme.dart';
 import 'presentation/bloc/project_bloc.dart';
 import 'presentation/bloc/project_event.dart';
 import 'presentation/pages/portfolio_page.dart';
+import 'presentation/pages/project_details_page.dart';
+import 'presentation/widgets/motion/motion_tokens.dart';
 
 class PortfolioApp extends StatelessWidget {
   const PortfolioApp({super.key});
@@ -18,7 +20,7 @@ class PortfolioApp extends StatelessWidget {
       child: AdaptiveTheme(
         light: AppTheme.lightTheme,
         dark: AppTheme.darkTheme,
-        initial: AdaptiveThemeMode.dark,
+        initial: AdaptiveThemeMode.light,
         builder: (theme, darkTheme) {
           return Builder(
             builder: (context) {
@@ -34,9 +36,14 @@ class PortfolioApp extends StatelessWidget {
                 theme: theme,
                 darkTheme: darkTheme,
                 themeMode: themeMode,
-                themeAnimationDuration: const Duration(milliseconds: 260),
+                themeAnimationDuration:
+                    MediaQuery.maybeDisableAnimationsOf(context) == true
+                    ? Duration.zero
+                    : MotionTokens.theme,
                 themeAnimationCurve: Curves.easeOutCubic,
                 home: const PortfolioPage(),
+                builder: (context, child) => _ThemeFade(child: child!),
+                onGenerateRoute: projectDetailsRoute,
               );
             },
           );
@@ -44,4 +51,44 @@ class PortfolioApp extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ThemeFade extends StatefulWidget {
+  const _ThemeFade({required this.child});
+  final Widget child;
+
+  @override
+  State<_ThemeFade> createState() => _ThemeFadeState();
+}
+
+class _ThemeFadeState extends State<_ThemeFade>
+    with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(
+    vsync: this,
+    duration: MotionTokens.theme,
+    value: 1,
+  );
+  Brightness? _brightness;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _fade.value = 1;
+    } else if (_brightness != null && _brightness != brightness) {
+      _fade.forward(from: .82);
+    }
+    _brightness = brightness;
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _fade, child: widget.child);
 }
