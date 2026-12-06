@@ -18,6 +18,8 @@ import '../widgets/contact_form.dart';
 import '../widgets/project_list_card.dart';
 import 'project_details_page.dart';
 import '../widgets/portfolio_design.dart';
+import '../widgets/portfolio_footer.dart';
+import '../widgets/skill_chip.dart';
 
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
@@ -479,70 +481,31 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return Text.rich(TextSpan(style: style, children: spans));
   }
 
-  Widget _skillsGrid(List<String> skills) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final crossAxisCount = constraints.maxWidth > 900
-            ? 4
-            : constraints.maxWidth > 600
-            ? 3
-            : 2;
-        const spacing = 8.0;
-        final tileWidth =
-            (constraints.maxWidth - ((crossAxisCount - 1) * spacing)) /
-            crossAxisCount;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: skills.map((name) {
-            return SizedBox(
-              width: tileWidth,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0x557C9CFF)
-                              : const Color(0x337C9CFF),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.auto_awesome,
-                          size: 16,
-                          color: isDark
-                              ? const Color(0xFFD8E4FF)
-                              : const Color(0xFF49608E),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
+  Widget _skillsSection(List<String> skills) => RepaintBoundary(
+    key: _skillsKey,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: PortfolioTokens.group,
+      children: [
+        const SectionHeading('Skills'),
+        Wrap(
+          spacing: PortfolioTokens.tight,
+          runSpacing: PortfolioTokens.tight,
+          children: [
+            for (final name in skills) SkillChip(name: _skillName(name)),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  String _skillName(String name) => switch (name.toLowerCase()) {
+    'git' => 'Git',
+    'github' => 'GitHub',
+    'javascript' => 'JavaScript',
+    'css' => 'CSS',
+    _ => name,
+  };
 
   Future<void> _openProject(BuildContext context, ProjectEntity project) async {
     final parameters = {
@@ -862,97 +825,113 @@ class _PortfolioPageState extends State<PortfolioPage> {
       future: _profileFuture,
       builder: (context, snapshot) {
         final profile = _ProfileContent.fromMap(snapshot.data, fallbackProfile);
+        final resumeUri = Uri.tryParse(profile.resumeUrl);
 
         return Scaffold(
           appBar: _buildAppBar(context, profile.resumeUrl),
           backgroundColor: PortfolioPalette.of(context).bg,
           body: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(vertical: sectionSpace),
-            child: PortfolioWrapper(
-              child: Column(
-                spacing: sectionSpace,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _heroSection(context, profile),
-                  _projectSection(),
-                  _aboutStory(context, profile),
-                  _experienceStory(context, profile.experiences),
-                  _sectionContainer(
-                    context: context,
-                    key: _skillsKey,
-                    title: 'Skills',
-                    child: _skillsGrid(profile.skills),
-                  ),
-                  _sectionContainer(
-                    context: context,
-                    key: _contactKey,
-                    title: 'Contact',
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: sectionSpace),
+                  child: PortfolioWrapper(
                     child: Column(
+                      spacing: sectionSpace,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          profile.contactIntro,
-                          style: TextStyle(
-                            color: isDark
-                                ? const Color(0xFFD0DCFA)
-                                : const Color(0xFF2F3F5E),
-                            height: 1.5,
+                        _heroSection(context, profile),
+                        _projectSection(),
+                        _aboutStory(context, profile),
+                        _experienceStory(context, profile.experiences),
+                        _skillsSection(profile.skills),
+                        _sectionContainer(
+                          context: context,
+                          key: _contactKey,
+                          title: 'Contact',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                profile.contactIntro,
+                                style: TextStyle(
+                                  color: isDark
+                                      ? const Color(0xFFD0DCFA)
+                                      : const Color(0xFF2F3F5E),
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  Chip(
+                                    avatar: const Icon(
+                                      Icons.email_outlined,
+                                      size: 16,
+                                    ),
+                                    label: Text(profile.email),
+                                  ),
+                                  Chip(
+                                    avatar: const Icon(
+                                      Icons.call_outlined,
+                                      size: 16,
+                                    ),
+                                    label: Text(profile.phone),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: profile.linkedInUrl.isEmpty
+                                        ? null
+                                        : () => _openExternalUrl(
+                                            context,
+                                            profile.linkedInUrl,
+                                          ),
+                                    icon: const Icon(Icons.person),
+                                    label: const Text('LinkedIn'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: profile.githubUrl.isEmpty
+                                        ? null
+                                        : () => _openExternalUrl(
+                                            context,
+                                            profile.githubUrl,
+                                          ),
+                                    icon: const Icon(Icons.code),
+                                    label: const Text('GitHub'),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+                              const Divider(height: 1),
+                              const SizedBox(height: 16),
+                              ContactForm(
+                                submitLeadUseCase: _submitLeadUseCase,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            Chip(
-                              avatar: const Icon(
-                                Icons.email_outlined,
-                                size: 16,
-                              ),
-                              label: Text(profile.email),
-                            ),
-                            Chip(
-                              avatar: const Icon(Icons.call_outlined, size: 16),
-                              label: Text(profile.phone),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: profile.linkedInUrl.isEmpty
-                                  ? null
-                                  : () => _openExternalUrl(
-                                      context,
-                                      profile.linkedInUrl,
-                                    ),
-                              icon: const Icon(Icons.person),
-                              label: const Text('LinkedIn'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: profile.githubUrl.isEmpty
-                                  ? null
-                                  : () => _openExternalUrl(
-                                      context,
-                                      profile.githubUrl,
-                                    ),
-                              icon: const Icon(Icons.code),
-                              label: const Text('GitHub'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        const Divider(height: 1),
-                        const SizedBox(height: 16),
-                        ContactForm(submitLeadUseCase: _submitLeadUseCase),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                PortfolioFooter(
+                  name: profile.name,
+                  github: Uri.tryParse(profile.githubUrl),
+                  linkedIn: Uri.tryParse(profile.linkedInUrl),
+                  resume: resumeUri == null
+                      ? null
+                      : _normalizeResumeUri(resumeUri),
+                  onContact: () => _scrollTo(_contactKey),
+                ),
+              ],
             ),
           ),
         );
