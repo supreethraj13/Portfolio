@@ -20,6 +20,7 @@
   --muted: #999;
   --btn-secondary: #e0e0e0;
   --surface: #f7f7f7;
+  --border: #d2d2d2;
   --font-family: Geist, system-ui, sans-serif;
   --font-medium: 500;
   --font-semibold: 600;
@@ -40,7 +41,7 @@
   --body-tracking: -.0125em;
   --wrapper-max: 1400px;
   --gutter: 15px;
-  --section-space: 150px;
+  --section-space: 80px;
   --space-tight: 10px;
   --space-related: 20px;
   --space-group: 40px;
@@ -58,7 +59,7 @@
     --small-heading-size: 16px;
     --body-size: 15px;
     --gutter: 20px;
-    --section-space: 160px;
+    --section-space: 96px;
   }
 }
 
@@ -70,7 +71,7 @@
     --small-heading-size: 18px;
     --body-size: 16px;
     --gutter: 30px;
-    --section-space: 180px;
+    --section-space: 120px;
   }
 }
 

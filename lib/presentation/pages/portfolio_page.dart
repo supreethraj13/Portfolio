@@ -13,7 +13,9 @@ import '../../domain/usecases/get_profile_use_case.dart';
 import '../../domain/usecases/submit_lead_use_case.dart';
 import '../bloc/project_bloc.dart';
 import '../bloc/project_state.dart';
+import '../widgets/company_logo.dart';
 import '../widgets/contact_form.dart';
+import '../widgets/hero_collage.dart';
 import '../widgets/project_list_card.dart';
 import 'project_details_page.dart';
 import '../widgets/portfolio_design.dart';
@@ -195,44 +197,52 @@ class _PortfolioPageState extends State<PortfolioPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionLabel('Contact'),
-          const SizedBox(height: PortfolioTokens.tight),
-          const SectionHeading('Get in touch'),
+          _sectionTitle('Contact', 'Get in touch'),
           const SizedBox(height: PortfolioTokens.related),
-          Text(
-            profile.contactIntro,
-            style: PortfolioTokens.body(width).copyWith(color: palette.body),
-          ),
-          const SizedBox(height: PortfolioTokens.related),
-          Wrap(
-            spacing: PortfolioTokens.tight,
-            runSpacing: PortfolioTokens.tight,
-            children: [
-              for (final link in {
-                profile.email: Uri(
-                  scheme: 'mailto',
-                  path: profile.email,
-                ).toString(),
-                profile.phone: Uri(
-                  scheme: 'tel',
-                  path: profile.phone.replaceAll(' ', ''),
-                ).toString(),
-                'LinkedIn': profile.linkedInUrl,
-                'GitHub': profile.githubUrl,
-              }.entries)
-                PortfolioButton(
-                  label: link.key,
-                  variant: PortfolioButtonVariant.secondary,
-                  onPressed: link.value.isEmpty
-                      ? null
-                      : () => _openExternalUrl(context, link.value),
+          RevealStep(
+            delay: RevealStep.contentDelay,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.contactIntro,
+                  style: PortfolioTokens.body(
+                    width,
+                  ).copyWith(color: palette.body),
                 ),
-            ],
-          ),
-          const SizedBox(height: PortfolioTokens.group),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ContactForm(submitLeadUseCase: _submitLeadUseCase),
+                const SizedBox(height: PortfolioTokens.related),
+                Wrap(
+                  spacing: PortfolioTokens.tight,
+                  runSpacing: PortfolioTokens.tight,
+                  children: [
+                    for (final link in {
+                      profile.email: Uri(
+                        scheme: 'mailto',
+                        path: profile.email,
+                      ).toString(),
+                      profile.phone: Uri(
+                        scheme: 'tel',
+                        path: profile.phone.replaceAll(' ', ''),
+                      ).toString(),
+                      'LinkedIn': profile.linkedInUrl,
+                      'GitHub': profile.githubUrl,
+                    }.entries)
+                      PortfolioButton(
+                        label: link.key,
+                        variant: PortfolioButtonVariant.secondary,
+                        onPressed: link.value.isEmpty
+                            ? null
+                            : () => _openExternalUrl(context, link.value),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: PortfolioTokens.group),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: ContactForm(submitLeadUseCase: _submitLeadUseCase),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -249,59 +259,115 @@ class _PortfolioPageState extends State<PortfolioPage> {
         ? Color.lerp(palette.muted, palette.ink, .12)
         : palette.muted;
 
-    return RepaintBoundary(
-      key: _homeKey,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              headingLevel: 1,
-              child: Text.rich(
-                TextSpan(
-                  text: profile.name,
-                  children: [
-                    TextSpan(
-                      text: '\n${profile.role}',
-                      style: TextStyle(color: roleColor),
-                    ),
-                  ],
-                ),
-                style: heading,
-              ),
-            ),
-            const SizedBox(height: PortfolioTokens.related),
-            Text(profile.summary, style: body),
-            const SizedBox(height: PortfolioTokens.related),
-            Wrap(
-              spacing: PortfolioTokens.tight,
-              runSpacing: PortfolioTokens.tight,
+    final text = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            headingLevel: 1,
+            label: '${profile.name} ${profile.role}',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PortfolioButton(
-                  label: "Let's Connect",
-                  onPressed: () => _scrollTo(_contactKey),
+                RevealStep(
+                  distance: 24,
+                  child: Text(profile.name, style: heading),
                 ),
-                PortfolioButton(
-                  label: 'View Resume',
-                  trailingIcon: Icons.arrow_outward,
-                  variant: PortfolioButtonVariant.secondary,
-                  onPressed: profile.resumeUrl.isEmpty
-                      ? null
-                      : () => _openExternalUrl(
-                          context,
-                          profile.resumeUrl,
-                          resumeLink: true,
-                        ),
+                RevealStep(
+                  delay: const Duration(milliseconds: 120),
+                  distance: 24,
+                  child: Text(
+                    profile.role,
+                    style: heading.copyWith(color: roleColor),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: PortfolioTokens.group),
-            Text(profile.location, style: body),
-            Text(profile.email, style: body),
-            Text(profile.phone, style: body),
-          ],
-        ),
+          ),
+          const SizedBox(height: PortfolioTokens.related),
+          Text(profile.summary, style: body),
+          const SizedBox(height: PortfolioTokens.related),
+          Wrap(
+            spacing: PortfolioTokens.tight,
+            runSpacing: PortfolioTokens.tight,
+            children: [
+              PortfolioButton(
+                label: "Let's Connect",
+                onPressed: () => _scrollTo(_contactKey),
+              ),
+              PortfolioButton(
+                label: 'View Resume',
+                trailingIcon: Icons.arrow_outward,
+                variant: PortfolioButtonVariant.secondary,
+                onPressed: profile.resumeUrl.isEmpty
+                    ? null
+                    : () => _openExternalUrl(
+                        context,
+                        profile.resumeUrl,
+                        resumeLink: true,
+                      ),
+              ),
+            ],
+          ),
+          const SizedBox(height: PortfolioTokens.group),
+          Text(profile.location, style: body),
+          Text(profile.email, style: body),
+          Text(profile.phone, style: body),
+        ],
+      ),
+    );
+
+    return RepaintBoundary(
+      key: _homeKey,
+      child: SectionReveal(
+        onLoad: true,
+        staggered: true,
+        duration: const Duration(milliseconds: 2100),
+        child: width >= PortfolioTokens.desktop
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  final panelWidth =
+                      (constraints.maxWidth - PortfolioTokens.group) * .60;
+                  return Stack(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        spacing: PortfolioTokens.group,
+                        children: [
+                          Expanded(child: text),
+                          SizedBox(width: panelWidth, height: 420),
+                        ],
+                      ),
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        width: panelWidth,
+                        child: Align(
+                          alignment: Alignment.center,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 560),
+                            child: const HeroCollage(desktop: true),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: PortfolioTokens.group,
+                children: [
+                  text,
+                  const SizedBox(
+                    height: 360,
+                    child: HeroCollage(desktop: false),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -332,63 +398,72 @@ class _PortfolioPageState extends State<PortfolioPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: PortfolioTokens.group,
         children: [
-          const SectionHeading('About'),
-          if (width >= PortfolioTokens.desktop)
-            Row(
+          _sectionTitle('Profile', 'About'),
+          RevealStep(
+            delay: RevealStep.contentDelay,
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: PortfolioTokens.group,
               children: [
-                Expanded(flex: 3, child: portrait),
-                Expanded(flex: 5, child: intro),
-              ],
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: PortfolioTokens.related,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  child: portrait,
-                ),
-                intro,
-              ],
-            ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: PortfolioTokens.related,
-            children: [
-              for (final item in profile.aboutItems)
-                if (width >= PortfolioTokens.tablet)
+                if (width >= PortfolioTokens.desktop)
                   Row(
-                    spacing: PortfolioTokens.related,
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: PortfolioTokens.group,
                     children: [
-                      Expanded(
-                        child: Semantics(
-                          headingLevel: 3,
-                          child: Text(item['title']!, style: heading),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: _markdownText(item['body']!, body),
-                      ),
+                      Expanded(flex: 3, child: portrait),
+                      Expanded(flex: 5, child: intro),
                     ],
                   )
                 else
                   Column(
-                    spacing: PortfolioTokens.tight,
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: PortfolioTokens.related,
                     children: [
-                      Semantics(
-                        headingLevel: 3,
-                        child: Text(item['title']!, style: heading),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        child: portrait,
                       ),
-                      _markdownText(item['body']!, body),
+                      intro,
                     ],
                   ),
-            ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: PortfolioTokens.related,
+                  children: [
+                    for (final item in profile.aboutItems)
+                      if (width >= PortfolioTokens.tablet)
+                        Row(
+                          spacing: PortfolioTokens.related,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                headingLevel: 3,
+                                child: Text(item['title']!, style: heading),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: _markdownText(item['body']!, body),
+                            ),
+                          ],
+                        )
+                      else
+                        Column(
+                          spacing: PortfolioTokens.tight,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              headingLevel: 3,
+                              child: Text(item['title']!, style: heading),
+                            ),
+                            _markdownText(item['body']!, body),
+                          ],
+                        ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -406,51 +481,71 @@ class _PortfolioPageState extends State<PortfolioPage> {
       width,
     ).copyWith(color: palette.ink, fontWeight: FontWeight.w600);
 
-    return RepaintBoundary(
+    var pointIndex = 1;
+    return _editorialSection(
       key: _experienceKey,
-      child: Column(
+      label: 'Work',
+      title: 'Experience',
+      content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: PortfolioTokens.group,
         children: [
-          const SectionHeading('Experience'),
           for (final experience in experiences)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: PortfolioTokens.related,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        headingLevel: 3,
-                        child: Text(experience.companyName, style: heading),
-                      ),
-                      Text(
-                        experience.role,
-                        style: body.copyWith(color: palette.ink),
-                      ),
-                      if (experience.time.isNotEmpty ||
-                          experience.mode.isNotEmpty)
-                        Text(
-                          [
-                            experience.time,
-                            experience.mode,
-                          ].where((value) => value.isNotEmpty).join(' · '),
-                          style: body,
-                        ),
-                    ],
-                  ),
-                  Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    role: SemanticsRole.list,
-                    child: Column(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.related,
+              children: [
+                RevealStep(
+                  delay: RevealStep.contentDelay,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: PortfolioTokens.tight,
                       children: [
-                        for (final point in experience.points)
-                          Semantics(
+                        CompanyLogo(company: experience.companyName),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Semantics(
+                                headingLevel: 3,
+                                child: Text(
+                                  experience.companyName,
+                                  style: heading,
+                                ),
+                              ),
+                              Text(
+                                experience.role,
+                                style: body.copyWith(color: palette.ink),
+                              ),
+                              if (experience.time.isNotEmpty ||
+                                  experience.mode.isNotEmpty)
+                                Text(
+                                  [experience.time, experience.mode]
+                                      .where((value) => value.isNotEmpty)
+                                      .join(' · '),
+                                  style: body,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.list,
+                  child: Column(
+                    spacing: PortfolioTokens.tight,
+                    children: [
+                      for (final point in experience.points)
+                        RevealStep(
+                          delay: RevealStep.itemDelay(pointIndex++),
+                          duration: const Duration(milliseconds: 600),
+                          child: Semantics(
                             container: true,
                             role: SemanticsRole.listItem,
                             child: Row(
@@ -462,14 +557,50 @@ class _PortfolioPageState extends State<PortfolioPage> {
                               ],
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
         ],
       ),
+    );
+  }
+
+  Widget _sectionTitle(String label, String title) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: PortfolioTokens.tight,
+    children: [
+      RevealStep(child: SectionLabel(label)),
+      RevealStep(delay: RevealStep.headingDelay, child: SectionHeading(title)),
+    ],
+  );
+
+  Widget _editorialSection({
+    required Key key,
+    required String label,
+    required String title,
+    required Widget content,
+  }) {
+    final desktop = MediaQuery.sizeOf(context).width >= PortfolioTokens.desktop;
+    final titleBlock = _sectionTitle(label, title);
+    return RepaintBoundary(
+      key: key,
+      child: desktop
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.group,
+              children: [
+                Expanded(child: titleBlock),
+                Expanded(flex: 2, child: content),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.related,
+              children: [titleBlock, content],
+            ),
     );
   }
 
@@ -492,20 +623,20 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return Text.rich(TextSpan(style: style, children: spans));
   }
 
-  Widget _skillsSection(List<String> skills) => RepaintBoundary(
+  Widget _skillsSection(List<String> skills) => _editorialSection(
     key: _skillsKey,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: PortfolioTokens.group,
+    label: 'Toolkit',
+    title: 'Skills',
+    content: Wrap(
+      spacing: PortfolioTokens.tight,
+      runSpacing: PortfolioTokens.tight,
       children: [
-        const SectionHeading('Skills'),
-        Wrap(
-          spacing: PortfolioTokens.tight,
-          runSpacing: PortfolioTokens.tight,
-          children: [
-            for (final name in skills) SkillChip(name: _skillName(name)),
-          ],
-        ),
+        for (var i = 0; i < skills.length; i++)
+          RevealStep(
+            delay: RevealStep.itemDelay(i),
+            duration: const Duration(milliseconds: 600),
+            child: SkillChip(name: _skillName(skills[i])),
+          ),
       ],
     ),
   );
@@ -530,11 +661,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionLabel('Portfolio'),
-        const SizedBox(height: PortfolioTokens.tight),
-        const SectionHeading('Projects'),
+        _sectionTitle('Portfolio', 'Projects'),
         const SizedBox(height: PortfolioTokens.group),
-        _projectGrid(),
+        RevealStep(delay: RevealStep.contentDelay, child: _projectGrid()),
       ],
     ),
   );
@@ -677,9 +806,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         for (final item in items)
                           PopupMenuItem(
                             value: item,
-                            child: Text(
+                            child: _MenuNavLabel(
                               item.label,
-                              style: TextStyle(color: palette.ink),
+                              color: palette.ink,
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 280),
                             ),
                           ),
                       ],
@@ -705,6 +837,17 @@ class _PortfolioPageState extends State<PortfolioPage> {
                                     ? BorderSide(color: palette.ink, width: 2)
                                     : BorderSide.none,
                               ),
+                              foregroundBuilder: (context, states, child) =>
+                                  _NavUnderline(
+                                    visible:
+                                        states.contains(WidgetState.hovered) ||
+                                        states.contains(WidgetState.focused),
+                                    color: palette.ink,
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 280),
+                                    child: child!,
+                                  ),
                             ),
                         child: Text(item.label),
                       ),
@@ -792,37 +935,44 @@ class _PortfolioPageState extends State<PortfolioPage> {
           backgroundColor: PortfolioPalette.of(context).bg,
           body: SingleChildScrollView(
             child: Column(
+              spacing: sectionSpace,
               children: [
                 Semantics(
                   container: true,
                   explicitChildNodes: true,
                   role: SemanticsRole.main,
                   child: Column(
+                    spacing: sectionSpace,
                     children: [
                       Padding(
-                        padding: EdgeInsets.only(
-                          top: sectionSpace,
-                          bottom: sectionSpace - PortfolioTokens.group,
-                        ),
+                        padding: EdgeInsets.only(top: sectionSpace),
                         child: PortfolioWrapper(
                           child: Column(
                             spacing: sectionSpace,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              _heroSection(context, profile),
                               SectionReveal(
-                                child: _heroSection(context, profile),
+                                staggered: true,
+                                duration: const Duration(milliseconds: 1160),
+                                child: _projectSection(),
                               ),
-                              SectionReveal(child: _projectSection()),
                               SectionReveal(
+                                staggered: true,
+                                duration: const Duration(milliseconds: 1160),
                                 child: _aboutStory(context, profile),
                               ),
                               SectionReveal(
+                                staggered: true,
+                                duration: const Duration(milliseconds: 1360),
                                 child: _experienceStory(
                                   context,
                                   profile.experiences,
                                 ),
                               ),
                               SectionReveal(
+                                staggered: true,
+                                duration: const Duration(milliseconds: 1360),
                                 child: _skillsSection(profile.skills),
                               ),
                             ],
@@ -833,11 +983,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         color: palette.surface,
                         child: PortfolioWrapper(
                           child: Padding(
-                            padding: EdgeInsets.only(
-                              top: PortfolioTokens.group,
-                              bottom: sectionSpace,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: PortfolioTokens.group,
                             ),
                             child: SectionReveal(
+                              staggered: true,
+                              duration: const Duration(milliseconds: 1160),
                               child: _contactSection(context, profile),
                             ),
                           ),
@@ -864,6 +1015,80 @@ class _PortfolioPageState extends State<PortfolioPage> {
       },
     );
   }
+}
+
+class _MenuNavLabel extends StatefulWidget {
+  const _MenuNavLabel(
+    this.label, {
+    required this.color,
+    required this.duration,
+  });
+
+  final String label;
+  final Color color;
+  final Duration duration;
+
+  @override
+  State<_MenuNavLabel> createState() => _MenuNavLabelState();
+}
+
+class _MenuNavLabelState extends State<_MenuNavLabel> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = Focus.maybeOf(context)?.hasFocus ?? false;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _NavUnderline(
+          visible: _hovered || focused,
+          color: widget.color,
+          duration: widget.duration,
+          child: Text(widget.label, style: TextStyle(color: widget.color)),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavUnderline extends StatelessWidget {
+  const _NavUnderline({
+    required this.visible,
+    required this.color,
+    required this.duration,
+    required this.child,
+  });
+
+  final bool visible;
+  final Color color;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Padding(padding: const EdgeInsets.only(bottom: 3), child: child),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: visible ? 1 : 0),
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: SizedBox(height: 1, child: ColoredBox(color: color)),
+          builder: (context, value, child) => Transform.scale(
+            alignment: Alignment.centerLeft,
+            scaleX: value,
+            child: child,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _NavItem {

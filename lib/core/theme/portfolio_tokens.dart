@@ -14,7 +14,7 @@ class PortfolioTokens {
   static const double tapTarget = 44;
 
   static double gutter(double width) => _at(width, 15, 20, 30);
-  static double sectionSpace(double width) => _at(width, 150, 160, 180);
+  static double sectionSpace(double width) => _at(width, 80, 96, 120);
 
   static double _at(double width, double phone, double medium, double wide) {
     if (width >= desktop) return wide;
@@ -55,6 +55,7 @@ class PortfolioPalette {
     required this.muted,
     required this.secondary,
     required this.surface,
+    required this.border,
   });
 
   final Color bg;
@@ -64,6 +65,7 @@ class PortfolioPalette {
   final Color muted;
   final Color secondary;
   final Color surface;
+  final Color border;
 
   static PortfolioPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
@@ -76,6 +78,7 @@ class PortfolioPalette {
     muted: Color(0xFF999999),
     secondary: Color(0xFFE0E0E0),
     surface: Color(0xFFF7F7F7),
+    border: Color(0xFFD2D2D2),
   );
   static const dark = PortfolioPalette(
     bg: Color(0xFF090909),
@@ -85,5 +88,6 @@ class PortfolioPalette {
     muted: Color(0xFF888888),
     secondary: Color(0xFF303030),
     surface: Color(0xFF181818),
+    border: Color(0xFF4A4A4A),
   );
 }

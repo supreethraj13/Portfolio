@@ -15,6 +15,8 @@ import 'package:portfolio_website/presentation/bloc/project_bloc.dart';
 import 'package:portfolio_website/presentation/bloc/project_state.dart';
 import 'package:portfolio_website/presentation/pages/portfolio_page.dart';
 import 'package:portfolio_website/presentation/pages/project_details_page.dart';
+import 'package:portfolio_website/presentation/widgets/company_logo.dart';
+import 'package:portfolio_website/presentation/widgets/hero_collage.dart';
 import 'package:portfolio_website/presentation/widgets/portfolio_design.dart';
 import 'package:portfolio_website/presentation/widgets/section_reveal.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -112,7 +114,7 @@ void main() {
   setUp(() => visibility.updateInterval = Duration.zero);
   tearDown(() => visibility.updateInterval = originalInterval);
 
-  for (final width in [
+  const widths = [
     390.0,
     600.0,
     809.0,
@@ -125,9 +127,16 @@ void main() {
     1199.0,
     1200.0,
     1440.0,
+  ];
+  for (final (width, dark) in [
+    for (final width in widths) (width, false),
+    for (final width in [390.0, 810.0, 1200.0]) (width, true),
   ]) {
-    testWidgets('Portfolio fits at ${width.toInt()} px', (tester) async {
-      await _pumpPortfolio(tester, width, dark: width == 1024);
+    final theme = dark ? 'dark' : 'light';
+    testWidgets('Portfolio fits at ${width.toInt()} px ($theme)', (
+      tester,
+    ) async {
+      await _pumpPortfolio(tester, width, dark: dark);
 
       final wordmark = find.text('Supreeth Raj');
       expect(
@@ -159,10 +168,51 @@ void main() {
         expect(tester.getRect(section).left, greaterThanOrEqualTo(0));
         expect(tester.getRect(section).right, lessThanOrEqualTo(width));
       }
+      final logo = tester.getRect(find.byType(CompanyLogo));
+      final company = tester.getRect(find.text('WhiterApps'));
+      final dates = tester.getRect(find.textContaining('Jul 2026'));
+      expect(logo.width, closeTo(logo.height, 0.01));
+      expect(logo.top, closeTo(company.top, 0.01));
+      expect(logo.bottom, closeTo(dates.bottom, 0.01));
+
+      final collage = tester.getRect(find.byType(HeroCollage));
+      final screens = [
+        for (final name in ['goalchart', 'favplaces', 'attentionpay'])
+          tester.getRect(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Image &&
+                  widget.image is AssetImage &&
+                  (widget.image as AssetImage).assetName ==
+                      'assets/images/hero/$name.png',
+            ),
+          ),
+      ];
+      expect(screens[1].width, greaterThan(screens[0].width));
+      expect(screens[1].top, lessThan(screens[0].top));
+      expect(screens[1].top, lessThan(screens[2].top));
+      for (final screen in screens) {
+        expect(screen.left, greaterThanOrEqualTo(collage.left - 0.01));
+        expect(screen.right, lessThanOrEqualTo(collage.right + 0.01));
+      }
       expect(viewport.position.axis, Axis.vertical);
       expect(tester.takeException(), isNull);
     });
   }
+
+  test('Company logo lookup normalizes the company name', () {
+    for (final name in ['Dotsin', 'DotsIn', 'Dots In']) {
+      expect(companyLogoAsset(name), 'assets/images/companies/dotsin.png');
+    }
+    expect(
+      companyLogoAsset('WhiterApps'),
+      'assets/images/companies/whiterapps.png',
+    );
+    expect(
+      companyLogoAsset('Test Corp.'),
+      'assets/images/companies/testcorp.png',
+    );
+  });
 
   testWidgets('Project card exposes its own named link', (tester) async {
     final semantics = tester.ensureSemantics();
