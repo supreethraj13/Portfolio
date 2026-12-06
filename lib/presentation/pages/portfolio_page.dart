@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
@@ -24,12 +26,16 @@ class PortfolioPage extends StatefulWidget {
     {
       'title': 'Education',
       'body':
-          'Pursuing BE in Information Science at Sir M Visvesvaraya Institute of Technology (2023-2027) with 8.1 GPA, after scoring 86% at MES Kishore Kendra PU College.',
+          'Pursuing BE in Information Science at Sir M Visvesvaraya Institute of Technology (2023-2027) with 8.19 GPA, after scoring 86% at MES Kishore Kendra PU College.',
     },
     {
       'title': 'Leadership & Learning',
       'body':
-          'Solved 190+ LeetCode problems, mentored 25+ students in Flutter during CSOC, and contributed to TechHub and GLUG workshops and ideathons.',
+          'Solved 200+ LeetCode problems, mentored 25+ students in Flutter during CSOC, and contributed to TechHub and GLUG workshops and ideathons.',
+    },
+    {
+      'title': 'Skill Badge',
+      'body': 'AI and Innovation: How MongoDB Enables a Resilient AI Strategy',
     },
   ];
   static const List<String> _defaultSkills = [
@@ -50,10 +56,14 @@ class PortfolioPage extends StatefulWidget {
     _ExperienceItem(
       companyName: 'WhiterApps',
       role: 'Mobile App Developer Intern',
-      time: 'Jan 2026 - Present',
+      time: 'Jan 2026 - Jul 2026',
       mode: 'Remote',
-      about:
-          'Architecting cross-platform Flutter apps with BLoC and integrating Firebase for real-time sync, cloud storage, and secure auth.',
+      points: [
+        'Architecting scalable cross-platform applications using BLoC state management, reducing memory leaks by 15% and reducing unnecessary widget rebuilds across 4+ core app modules.',
+        'Integrating Firebase services for real-time data synchronization, cloud storage, and secure authentication, improving user data-fetch latency by over 200ms.',
+        'Engineered the ResumeBuilder application, embedding an on-device ATS scoring model into the core Flutter pipeline.',
+        'Developed the robust admin panel for Shineetrip, streamlining backend content management and data monitoring workflows for the live production environment.',
+      ],
     ),
   ];
 
@@ -283,69 +293,92 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  Widget _aboutStory(
-    BuildContext context,
-    List<Map<String, String>> aboutItems,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      children: aboutItems.map((item) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? const Color(0xFF30405E) : const Color(0xFFD3DCF3),
+  Widget _aboutStory(BuildContext context, _ProfileContent profile) {
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
+    final heading = PortfolioTokens.smallHeading(
+      width,
+    ).copyWith(color: palette.ink, fontWeight: FontWeight.w600);
+    final portrait = AspectRatio(
+      aspectRatio: 4 / 5,
+      child: Image.asset(
+        'assets/images/supreeth_profile.jpg',
+        fit: BoxFit.cover,
+        semanticLabel: 'Portrait of ${profile.name}',
+      ),
+    );
+    final intro = Text(
+      'I’m pursuing a BE in Information Science. I’ve mentored students in Flutter and contributed to TechHub and GLUG workshops and ideathons.',
+      style: PortfolioTokens.intro(width).copyWith(color: palette.ink),
+    );
+
+    return RepaintBoundary(
+      key: _aboutKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: PortfolioTokens.group,
+        children: [
+          const SectionHeading('About'),
+          if (width >= PortfolioTokens.desktop)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.group,
+              children: [
+                Expanded(flex: 3, child: portrait),
+                Expanded(flex: 5, child: intro),
+              ],
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PortfolioTokens.related,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: portrait,
+                ),
+                intro,
+              ],
             ),
-            color: isDark ? const Color(0x99202B40) : const Color(0xFFF2F6FF),
-          ),
-          child: Row(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: PortfolioTokens.related,
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                margin: const EdgeInsets.only(top: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF7C9CFF).withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: Color(0xFFAAC0FF),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item['title']!,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 19,
+              for (final item in profile.aboutItems)
+                if (width >= PortfolioTokens.tablet)
+                  Row(
+                    spacing: PortfolioTokens.related,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(item['title']!, style: heading),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    _markdownText(
-                      item['body']!,
-                      TextStyle(
-                        color: isDark
-                            ? const Color(0xFFD3DDF5)
-                            : const Color(0xFF3A4A69),
-                        height: 1.55,
+                      Expanded(
+                        flex: 3,
+                        child: _markdownText(item['body']!, body),
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                    ],
+                  )
+                else
+                  Column(
+                    spacing: PortfolioTokens.tight,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(item['title']!, style: heading),
+                      ),
+                      _markdownText(item['body']!, body),
+                    ],
+                  ),
             ],
           ),
-        );
-      }).toList(),
+        ],
+      ),
     );
   }
 
@@ -353,99 +386,77 @@ class _PortfolioPageState extends State<PortfolioPage> {
     BuildContext context,
     List<_ExperienceItem> experiences,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      children: experiences.map((experience) {
-        return Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? const Color(0xFF30405E) : const Color(0xFFD3DCF3),
-            ),
-            color: isDark ? const Color(0x99202B40) : const Color(0xFFF2F6FF),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                margin: const EdgeInsets.only(top: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF22D3EE).withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.work_outline,
-                  size: 18,
-                  color: Color(0xFF22D3EE),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      experience.companyName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 19,
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
+    final heading = PortfolioTokens.smallHeading(
+      width,
+    ).copyWith(color: palette.ink, fontWeight: FontWeight.w600);
+
+    return RepaintBoundary(
+      key: _experienceKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: PortfolioTokens.group,
+        children: [
+          const SectionHeading('Experience'),
+          for (final experience in experiences)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: PortfolioTokens.related,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(experience.companyName, style: heading),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      experience.role,
-                      style: TextStyle(
-                        color: isDark
-                            ? const Color(0xFFD8E4FF)
-                            : const Color(0xFF49608E),
-                        fontWeight: FontWeight.w600,
+                      Text(
+                        experience.role,
+                        style: body.copyWith(color: palette.ink),
                       ),
-                    ),
-                    if (experience.time.isNotEmpty ||
-                        experience.mode.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (experience.time.isNotEmpty)
-                            Chip(
-                              avatar: const Icon(Icons.schedule, size: 16),
-                              label: Text(experience.time),
-                            ),
-                          if (experience.mode.isNotEmpty)
-                            Chip(
-                              avatar: const Icon(
-                                Icons.business_center_outlined,
-                                size: 16,
-                              ),
-                              label: Text(experience.mode),
-                            ),
-                        ],
-                      ),
+                      if (experience.time.isNotEmpty ||
+                          experience.mode.isNotEmpty)
+                        Text(
+                          [
+                            experience.time,
+                            experience.mode,
+                          ].where((value) => value.isNotEmpty).join(' · '),
+                          style: body,
+                        ),
                     ],
-                    const SizedBox(height: 8),
-                    _markdownText(
-                      experience.about,
-                      TextStyle(
-                        color: isDark
-                            ? const Color(0xFFD3DDF5)
-                            : const Color(0xFF3A4A69),
-                        height: 1.55,
-                      ),
+                  ),
+                  Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    role: SemanticsRole.list,
+                    child: Column(
+                      spacing: PortfolioTokens.tight,
+                      children: [
+                        for (final point in experience.points)
+                          Semantics(
+                            container: true,
+                            role: SemanticsRole.listItem,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: PortfolioTokens.tight,
+                              children: [
+                                ExcludeSemantics(child: Text('•', style: body)),
+                                Expanded(child: _markdownText(point, body)),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        );
-      }).toList(),
+            ),
+        ],
+      ),
     );
   }
 
@@ -458,7 +469,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
         spans.add(
           TextSpan(
             text: part,
-            style: bold ? const TextStyle(fontWeight: FontWeight.w700) : null,
+            style: bold ? const TextStyle(fontWeight: FontWeight.w600) : null,
           ),
         );
       }
@@ -864,18 +875,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                 children: [
                   _heroSection(context, profile),
                   _projectSection(),
-                  _sectionContainer(
-                    context: context,
-                    key: _aboutKey,
-                    title: 'About',
-                    child: _aboutStory(context, profile.aboutItems),
-                  ),
-                  _sectionContainer(
-                    context: context,
-                    key: _experienceKey,
-                    title: 'Experience',
-                    child: _experienceStory(context, profile.experiences),
-                  ),
+                  _aboutStory(context, profile),
+                  _experienceStory(context, profile.experiences),
                   _sectionContainer(
                     context: context,
                     key: _skillsKey,
@@ -973,14 +974,14 @@ class _ExperienceItem {
     required this.role,
     required this.time,
     required this.mode,
-    required this.about,
+    required this.points,
   });
 
   final String companyName;
   final String role;
   final String time;
   final String mode;
-  final String about;
+  final List<String> points;
 }
 
 class _ProfileContent {
@@ -1074,6 +1075,23 @@ class _ProfileContent {
     return mapped.isEmpty ? fallback : mapped;
   }
 
+  static List<String> _experiencePoints(String about) {
+    // Legacy profile entries use inline markers such as "1> ...2> ...".
+    final markers = RegExp(r'(\d+)\s*>\s*').allMatches(about).toList();
+    if (markers.isEmpty || markers.first.start != 0) return [about];
+
+    final points = <String>[];
+    for (var i = 0; i < markers.length; i++) {
+      final marker = markers[i];
+      if (int.tryParse(marker.group(1)!) != i + 1) return [about];
+      final end = i + 1 < markers.length ? markers[i + 1].start : about.length;
+      final point = about.substring(marker.end, end).trim();
+      if (point.isEmpty) return [about];
+      points.add(point);
+    }
+    return points;
+  }
+
   static List<_ExperienceItem> _experienceList(
     Object? value,
     List<_ExperienceItem> fallback,
@@ -1100,7 +1118,7 @@ class _ProfileContent {
           role: role,
           time: time,
           mode: mode,
-          about: about,
+          points: _experiencePoints(about),
         ),
       );
     }
