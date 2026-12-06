@@ -19,14 +19,25 @@ String companyLogoAsset(String company) {
 }
 
 class CompanyLogo extends StatelessWidget {
-  const CompanyLogo({required this.company, super.key});
+  const CompanyLogo({required this.company, this.logoUrl = '', super.key});
 
   final String company;
+  final String logoUrl;
 
   @override
   Widget build(BuildContext context) {
     const palette = PortfolioPalette.light;
     final name = company.trim();
+    Widget assetLogo() => Image.asset(
+      companyLogoAsset(company),
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => Center(
+        child: Text(
+          name.characters.firstOrNull?.toUpperCase() ?? '',
+          style: TextStyle(color: palette.ink),
+        ),
+      ),
+    );
     return AspectRatio(
       aspectRatio: 1,
       child: TimelineMotion(
@@ -54,16 +65,13 @@ class CompanyLogo extends StatelessWidget {
                   Positioned.fill(
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Image.asset(
-                        companyLogoAsset(company),
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Center(
-                          child: Text(
-                            name.characters.firstOrNull?.toUpperCase() ?? '',
-                            style: TextStyle(color: palette.ink),
-                          ),
-                        ),
-                      ),
+                      child: logoUrl.trim().isEmpty
+                          ? assetLogo()
+                          : Image.network(
+                              logoUrl.trim(),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => assetLogo(),
+                            ),
                     ),
                   ),
                 ],

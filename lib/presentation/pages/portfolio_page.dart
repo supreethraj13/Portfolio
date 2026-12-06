@@ -384,13 +384,21 @@ class _PortfolioPageState extends State<PortfolioPage> {
     final heading = PortfolioTokens.smallHeading(
       width,
     ).copyWith(color: palette.ink, fontWeight: FontWeight.w600);
+    Widget defaultPortrait() => Image.asset(
+      'assets/images/supreeth_profile.jpg',
+      fit: BoxFit.cover,
+      semanticLabel: 'Portrait of ${profile.name}',
+    );
     final portrait = AspectRatio(
       aspectRatio: 4 / 5,
-      child: Image.asset(
-        'assets/images/supreeth_profile.jpg',
-        fit: BoxFit.cover,
-        semanticLabel: 'Portrait of ${profile.name}',
-      ),
+      child: profile.aboutImageUrl.isEmpty
+          ? defaultPortrait()
+          : Image.network(
+              profile.aboutImageUrl,
+              fit: BoxFit.cover,
+              semanticLabel: 'Portrait of ${profile.name}',
+              errorBuilder: (_, _, _) => defaultPortrait(),
+            ),
     );
     final intro = Text(
       profile.aboutIntro,
@@ -507,7 +515,10 @@ class _PortfolioPageState extends State<PortfolioPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: PortfolioTokens.tight,
                       children: [
-                        CompanyLogo(company: experience.companyName),
+                        CompanyLogo(
+                          company: experience.companyName,
+                          logoUrl: experience.logoUrl,
+                        ),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -980,6 +991,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
       linkedInUrl: _defaultLinkedInUrl,
       contactIntro:
           'Open to internships and collaboration opportunities. Reach out and I will get back quickly.',
+      aboutImageUrl: '',
       aboutIntro:
           'I’m pursuing a BE in Information Science. I’ve mentored students in Flutter and contributed to TechHub and GLUG workshops and ideathons.',
       skills: PortfolioPage._defaultSkills,
@@ -1181,9 +1193,11 @@ class _ExperienceItem {
     required this.time,
     required this.mode,
     required this.points,
+    this.logoUrl = '',
   });
 
   final String companyName;
+  final String logoUrl;
   final String role;
   final String time;
   final String mode;
@@ -1202,6 +1216,7 @@ class _ProfileContent {
     required this.githubUrl,
     required this.linkedInUrl,
     required this.contactIntro,
+    required this.aboutImageUrl,
     required this.aboutIntro,
     required this.skills,
     required this.aboutItems,
@@ -1218,6 +1233,7 @@ class _ProfileContent {
   final String githubUrl;
   final String linkedInUrl;
   final String contactIntro;
+  final String aboutImageUrl;
   final String aboutIntro;
   final List<String> skills;
   final List<Map<String, String>> aboutItems;
@@ -1239,6 +1255,7 @@ class _ProfileContent {
       githubUrl: _string(source['githubUrl'], fallback.githubUrl),
       linkedInUrl: _string(source['linkedInUrl'], fallback.linkedInUrl),
       contactIntro: _string(source['contactIntro'], fallback.contactIntro),
+      aboutImageUrl: _string(source['aboutImageUrl'], fallback.aboutImageUrl),
       aboutIntro: _string(source['aboutIntro'], fallback.aboutIntro),
       skills: _stringList(source['skills'], fallback.skills),
       aboutItems: _aboutList(source['aboutItems'], fallback.aboutItems),
@@ -1324,6 +1341,7 @@ class _ProfileContent {
       mapped.add(
         _ExperienceItem(
           companyName: companyName,
+          logoUrl: item['logoUrl']?.toString().trim() ?? '',
           role: role,
           time: time,
           mode: mode,
