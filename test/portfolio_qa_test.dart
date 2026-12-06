@@ -17,6 +17,7 @@ import 'package:portfolio_website/presentation/pages/portfolio_page.dart';
 import 'package:portfolio_website/presentation/pages/project_details_page.dart';
 import 'package:portfolio_website/presentation/widgets/company_logo.dart';
 import 'package:portfolio_website/presentation/widgets/hero_collage.dart';
+import 'package:portfolio_website/presentation/widgets/phone_frame.dart';
 import 'package:portfolio_website/presentation/widgets/portfolio_design.dart';
 import 'package:portfolio_website/presentation/widgets/section_reveal.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -177,16 +178,8 @@ void main() {
 
       final collage = tester.getRect(find.byType(HeroCollage));
       final screens = [
-        for (final name in ['goalchart', 'favplaces', 'attentionpay'])
-          tester.getRect(
-            find.byWidgetPredicate(
-              (widget) =>
-                  widget is Image &&
-                  widget.image is AssetImage &&
-                  (widget.image as AssetImage).assetName ==
-                      'assets/images/hero/$name.png',
-            ),
-          ),
+        for (var index = 0; index < 3; index++)
+          tester.getRect(find.byType(PhoneFrame).at(index)),
       ];
       expect(screens[1].width, greaterThan(screens[0].width));
       expect(screens[1].top, lessThan(screens[0].top));
@@ -194,6 +187,10 @@ void main() {
       for (final screen in screens) {
         expect(screen.left, greaterThanOrEqualTo(collage.left - 0.01));
         expect(screen.right, lessThanOrEqualTo(collage.right + 0.01));
+        expect(screen.top, greaterThanOrEqualTo(collage.top - 0.01));
+        expect(screen.bottom, lessThanOrEqualTo(collage.bottom + 0.01));
+        expect(screen.bottom, closeTo(screens[1].bottom, 0.01));
+        expect(screen.height / screen.width, closeTo(19 / 9, 0.01));
       }
       expect(viewport.position.axis, Axis.vertical);
       expect(tester.takeException(), isNull);

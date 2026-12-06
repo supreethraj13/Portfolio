@@ -330,28 +330,14 @@ class _PortfolioPageState extends State<PortfolioPage> {
                 builder: (context, constraints) {
                   final panelWidth =
                       (constraints.maxWidth - PortfolioTokens.group) * .60;
-                  return Stack(
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: PortfolioTokens.group,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        spacing: PortfolioTokens.group,
-                        children: [
-                          Expanded(child: text),
-                          SizedBox(width: panelWidth, height: 420),
-                        ],
-                      ),
-                      Positioned(
-                        top: 0,
-                        bottom: 0,
-                        right: 0,
+                      Expanded(child: text),
+                      SizedBox(
                         width: panelWidth,
-                        child: Align(
-                          alignment: Alignment.center,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 560),
-                            child: const HeroCollage(desktop: true),
-                          ),
-                        ),
+                        child: const HeroCollage(desktop: true),
                       ),
                     ],
                   );
@@ -360,13 +346,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: PortfolioTokens.group,
-                children: [
-                  text,
-                  const SizedBox(
-                    height: 360,
-                    child: HeroCollage(desktop: false),
-                  ),
-                ],
+                children: [text, const HeroCollage(desktop: false)],
               ),
       ),
     );

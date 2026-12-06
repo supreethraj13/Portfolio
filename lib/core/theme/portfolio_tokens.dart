@@ -67,6 +67,8 @@ class PortfolioPalette {
   final Color surface;
   final Color border;
 
+  static const darkPhoneBezel = Color(0xFF2A2A2A);
+
   static PortfolioPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 
