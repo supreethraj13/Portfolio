@@ -146,3 +146,41 @@ class RevealStep extends StatelessWidget {
     );
   }
 }
+
+/// Samples the enclosing section's controller without adding another ticker.
+class TimelineMotion extends StatelessWidget {
+  const TimelineMotion({
+    required this.duration,
+    required this.builder,
+    this.delay = Duration.zero,
+    this.child,
+    super.key,
+  });
+
+  final Duration duration;
+  final Duration delay;
+  final Widget? child;
+  final Widget Function(BuildContext, double, Widget?) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final timeline = context
+        .dependOnInheritedWidgetOfExactType<_RevealTimeline>();
+    if (timeline == null || MediaQuery.disableAnimationsOf(context)) {
+      return builder(context, 1, child);
+    }
+    return AnimatedBuilder(
+      animation: timeline.controller,
+      child: child,
+      builder: (context, child) {
+        final elapsed =
+            timeline.controller.value * timeline.duration.inMicroseconds;
+        final progress = timeline.controller.isCompleted
+            ? 1.0
+            : ((elapsed - delay.inMicroseconds) / duration.inMicroseconds)
+                  .clamp(0.0, 1.0);
+        return builder(context, progress, child);
+      },
+    );
+  }
+}

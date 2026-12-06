@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/portfolio_tokens.dart';
+import 'motion/hover_pose.dart';
+import 'motion/motion_tokens.dart';
+import 'section_reveal.dart';
 
 const _companyLogoAliases = {
   'whiterapps': 'whiterapps.png',
@@ -24,32 +29,46 @@ class CompanyLogo extends StatelessWidget {
     final name = company.trim();
     return AspectRatio(
       aspectRatio: 1,
-      child: Semantics(
-        image: true,
-        label: '$company logo',
-        excludeSemantics: true,
-        child: ColoredBox(
-          color: palette.surface,
-          // A positioned image has no intrinsic size. The metadata sets the
-          // row height, and the square takes its width from that height.
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Image.asset(
-                    companyLogoAsset(company),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Center(
-                      child: Text(
-                        name.characters.firstOrNull?.toUpperCase() ?? '',
-                        style: TextStyle(color: palette.ink),
+      child: TimelineMotion(
+        delay: RevealStep.contentDelay,
+        duration: MotionTokens.text,
+        builder: (context, progress, child) {
+          final spring = MotionTokens.spring.transform(progress);
+          return Transform.rotate(
+            angle: -(1 - spring) * math.pi / 30,
+            child: Transform.scale(scale: .7 + .3 * spring, child: child),
+          );
+        },
+        child: HoverPose(
+          angle: math.pi / 30,
+          child: Semantics(
+            image: true,
+            label: '$company logo',
+            excludeSemantics: true,
+            child: ColoredBox(
+              color: palette.surface,
+              // A positioned image has no intrinsic size. The metadata sets the
+              // row height, and the square takes its width from that height.
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(
+                        companyLogoAsset(company),
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Center(
+                          child: Text(
+                            name.characters.firstOrNull?.toUpperCase() ?? '',
+                            style: TextStyle(color: palette.ink),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

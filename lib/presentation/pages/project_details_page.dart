@@ -11,6 +11,8 @@ import '../../domain/entities/project_entity.dart';
 import '../bloc/project_bloc.dart';
 import '../bloc/project_state.dart';
 import '../widgets/lazy_video_player.dart';
+import '../widgets/motion/motion_tokens.dart';
+import '../widgets/section_reveal.dart';
 import '../widgets/portfolio_design.dart';
 
 Uri projectDetailsUri(String id) => Uri(pathSegments: ['', 'projects', id]);
@@ -24,7 +26,7 @@ Route<void>? projectDetailsRoute(RouteSettings settings) {
   }
 
   final id = segments.last;
-  return MaterialPageRoute<void>(
+  return _ProjectMotionRoute(
     settings: settings,
     traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
     builder: (context) => BlocBuilder<ProjectBloc, ProjectState>(
@@ -78,6 +80,52 @@ Route<void>? projectDetailsRoute(RouteSettings settings) {
       },
     ),
   );
+}
+
+class _ProjectMotionRoute extends MaterialPageRoute<void> {
+  _ProjectMotionRoute({
+    required super.settings,
+    required super.traversalEdgeBehavior,
+    required super.builder,
+  });
+
+  @override
+  Duration get transitionDuration => MotionTokens.route;
+
+  @override
+  Duration get reverseTransitionDuration => MotionTokens.route;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final eased = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    return FadeTransition(
+      opacity: eased,
+      child: AnimatedBuilder(
+        animation: eased,
+        child: child,
+        builder: (context, child) =>
+            ClipRect(clipper: _DetailClip(eased.value), child: child),
+      ),
+    );
+  }
+}
+
+class _DetailClip extends CustomClipper<Rect> {
+  const _DetailClip(this.progress);
+  final double progress;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width, size.height * (.15 + .85 * progress));
+
+  @override
+  bool shouldReclip(_DetailClip oldClipper) => progress != oldClipper.progress;
 }
 
 class ProjectDetailsPage extends StatelessWidget {
@@ -205,9 +253,12 @@ class ProjectDetailsPage extends StatelessWidget {
                       ),
                     ),
                   if (imageUrls.isNotEmpty)
-                    _ProjectScreenshots(
-                      title: project.title,
-                      imageUrls: imageUrls,
+                    SectionReveal(
+                      staggered: true,
+                      child: _ProjectScreenshots(
+                        title: project.title,
+                        imageUrls: imageUrls,
+                      ),
                     ),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 720),
@@ -355,13 +406,19 @@ class _ProjectScreenshotsState extends State<_ProjectScreenshots> {
                       width: tileWidth,
                       child: ColoredBox(
                         color: palette.surface,
-                        child: CachedNetworkImage(
-                          imageUrl: widget.imageUrls[index],
-                          fit: BoxFit.contain,
-                          errorWidget: (_, _, _) => Center(
-                            child: Text(
-                              'Screenshot unavailable',
-                              style: TextStyle(color: palette.body),
+                        child: RevealStep(
+                          delay: Duration(
+                            milliseconds: (index * 70).clamp(0, 400),
+                          ),
+                          duration: MotionTokens.tint,
+                          child: CachedNetworkImage(
+                            imageUrl: widget.imageUrls[index],
+                            fit: BoxFit.contain,
+                            errorWidget: (_, _, _) => Center(
+                              child: Text(
+                                'Screenshot unavailable',
+                                style: TextStyle(color: palette.body),
+                              ),
                             ),
                           ),
                         ),

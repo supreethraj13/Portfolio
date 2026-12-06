@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/portfolio_tokens.dart';
+import 'motion/magnetic.dart';
+import 'motion/split_text_reveal.dart';
 
 class PortfolioWrapper extends StatelessWidget {
   const PortfolioWrapper({required this.child, super.key});
@@ -58,15 +60,20 @@ class SectionHeading extends StatelessWidget {
   final int level;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    headingLevel: level,
-    child: Text(
-      title,
-      style: PortfolioTokens.heading(
-        MediaQuery.sizeOf(context).width,
-      ).copyWith(color: PortfolioPalette.of(context).ink),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final palette = PortfolioPalette.of(context);
+    final style = PortfolioTokens.heading(
+      MediaQuery.sizeOf(context).width,
+    ).copyWith(color: palette.ink);
+    return Semantics(
+      headingLevel: level,
+      label: title,
+      excludeSemantics: true,
+      child: level == 2
+          ? SplitTextReveal(title, style: style, lastWordColor: palette.body)
+          : Text(title, style: style),
+    );
+  }
 }
 
 enum PortfolioButtonVariant { primary, secondary }
@@ -78,6 +85,7 @@ class PortfolioButton extends StatelessWidget {
     this.variant = PortfolioButtonVariant.primary,
     this.trailingIcon,
     this.autofocus = false,
+    this.magnetic = false,
     super.key,
   });
 
@@ -86,6 +94,7 @@ class PortfolioButton extends StatelessWidget {
   final PortfolioButtonVariant variant;
   final IconData? trailingIcon;
   final bool autofocus;
+  final bool magnetic;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +103,7 @@ class PortfolioButton extends StatelessWidget {
     final foreground = primary ? palette.bg : palette.ink;
     final background = primary ? palette.ink : palette.secondary;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return TextButton(
+    final button = TextButton(
       onPressed: onPressed,
       autofocus: autofocus,
       style:
@@ -148,5 +157,6 @@ class PortfolioButton extends StatelessWidget {
               ],
             ),
     );
+    return magnetic && onPressed != null ? Magnetic(child: button) : button;
   }
 }

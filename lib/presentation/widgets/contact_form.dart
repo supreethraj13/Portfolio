@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/portfolio_tokens.dart';
 import '../../domain/entities/lead_message.dart';
 import '../../domain/usecases/submit_lead_use_case.dart';
+import 'motion/motion_tokens.dart';
 import 'portfolio_design.dart';
 
 class ContactForm extends StatefulWidget {
@@ -51,7 +52,29 @@ class _ContactFormState extends State<ContactForm> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message sent. Thanks for reaching out.')),
+        SnackBar(
+          content: Row(
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: .6, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : MotionTokens.hover,
+                curve: MotionTokens.spring,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Icon(
+                  Icons.check_circle_outline,
+                  color: PortfolioPalette.of(context).bg,
+                ),
+              ),
+              const SizedBox(width: PortfolioTokens.tight),
+              const Expanded(
+                child: Text('Message sent. Thanks for reaching out.'),
+              ),
+            ],
+          ),
+        ),
       );
       _nameController.clear();
       _emailController.clear();
@@ -109,7 +132,10 @@ class _ContactFormState extends State<ContactForm> {
           TextFormField(
             controller: _nameController,
             maxLength: 80,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: const InputDecoration(
+              floatingLabelBehavior: FloatingLabelBehavior.auto,
+              labelText: 'Name',
+            ),
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) {
@@ -125,7 +151,10 @@ class _ContactFormState extends State<ContactForm> {
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email'),
+            decoration: const InputDecoration(
+              floatingLabelBehavior: FloatingLabelBehavior.auto,
+              labelText: 'Email',
+            ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Please enter your email';
@@ -142,6 +171,7 @@ class _ContactFormState extends State<ContactForm> {
             maxLength: 2000,
             maxLines: 4,
             decoration: const InputDecoration(
+              floatingLabelBehavior: FloatingLabelBehavior.auto,
               labelText: 'Message',
               alignLabelWithHint: true,
             ),

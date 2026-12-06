@@ -16,6 +16,9 @@ import '../bloc/project_state.dart';
 import '../widgets/company_logo.dart';
 import '../widgets/contact_form.dart';
 import '../widgets/hero_collage.dart';
+import '../widgets/motion/floating_chip.dart';
+import '../widgets/motion/motion_tokens.dart';
+import '../widgets/motion/split_text_reveal.dart';
 import '../widgets/project_list_card.dart';
 import 'project_details_page.dart';
 import '../widgets/portfolio_design.dart';
@@ -77,6 +80,25 @@ class PortfolioPage extends StatefulWidget {
 
 class _PortfolioPageState extends State<PortfolioPage> {
   final _homeKey = GlobalKey();
+  late final _pageScroll = ScrollController()..addListener(_updateProgress);
+  final _scrollProgress = ValueNotifier(0.0);
+  final _hoveredSkill = ValueNotifier<int?>(null);
+
+  void _updateProgress() {
+    final extent = _pageScroll.position.maxScrollExtent;
+    _scrollProgress.value = extent > 0
+        ? (_pageScroll.offset / extent).clamp(0.0, 1.0)
+        : 0;
+  }
+
+  @override
+  void dispose() {
+    _pageScroll.dispose();
+    _scrollProgress.dispose();
+    _hoveredSkill.dispose();
+    super.dispose();
+  }
+
   final _projectsKey = GlobalKey();
   final _aboutKey = GlobalKey();
   final _experienceKey = GlobalKey();
@@ -271,17 +293,18 @@ class _PortfolioPageState extends State<PortfolioPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                RevealStep(
+                SplitTextReveal(
+                  profile.name,
+                  style: heading,
+                  letters: true,
                   distance: 24,
-                  child: Text(profile.name, style: heading),
                 ),
-                RevealStep(
-                  delay: const Duration(milliseconds: 120),
+                SplitTextReveal(
+                  profile.role,
+                  style: heading,
+                  endColor: roleColor,
                   distance: 24,
-                  child: Text(
-                    profile.role,
-                    style: heading.copyWith(color: roleColor),
-                  ),
+                  delay: MotionTokens.lineGap,
                 ),
               ],
             ),
@@ -295,10 +318,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
             children: [
               PortfolioButton(
                 label: "Let's Connect",
+                magnetic: true,
                 onPressed: () => _scrollTo(_contactKey),
               ),
               PortfolioButton(
                 label: 'View Resume',
+                magnetic: true,
                 trailingIcon: Icons.arrow_outward,
                 variant: PortfolioButtonVariant.secondary,
                 onPressed: profile.resumeUrl.isEmpty
@@ -522,9 +547,23 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     spacing: PortfolioTokens.tight,
                     children: [
                       for (final point in experience.points)
-                        RevealStep(
-                          delay: RevealStep.itemDelay(pointIndex++),
-                          duration: const Duration(milliseconds: 600),
+                        TimelineMotion(
+                          delay:
+                              RevealStep.contentDelay +
+                              Duration(
+                                milliseconds: (pointIndex++ * 90).clamp(0, 600),
+                              ),
+                          duration: MotionTokens.tint,
+                          builder: (context, progress, child) {
+                            final t = Curves.easeOutCubic.transform(progress);
+                            return Transform.translate(
+                              offset: Offset(-22 * (1 - t), 0),
+                              child: Opacity(
+                                opacity: .75 + .25 * t,
+                                child: child,
+                              ),
+                            );
+                          },
                           child: Semantics(
                             container: true,
                             role: SemanticsRole.listItem,
@@ -613,9 +652,15 @@ class _PortfolioPageState extends State<PortfolioPage> {
       children: [
         for (var i = 0; i < skills.length; i++)
           RevealStep(
-            delay: RevealStep.itemDelay(i),
+            delay:
+                RevealStep.contentDelay +
+                Duration(milliseconds: (i * 48).clamp(0, 700)),
             duration: const Duration(milliseconds: 600),
-            child: SkillChip(name: _skillName(skills[i])),
+            child: FloatingChip(
+              index: i,
+              active: _hoveredSkill,
+              child: SkillChip(name: _skillName(skills[i])),
+            ),
           ),
       ],
     ),
@@ -733,6 +778,25 @@ class _PortfolioPageState extends State<PortfolioPage> {
     final items = _navItems();
 
     return AppBar(
+      flexibleSpace: MediaQuery.disableAnimationsOf(context)
+          ? null
+          : Align(
+              alignment: Alignment.topCenter,
+              child: IgnorePointer(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _scrollProgress,
+                  builder: (context, progress, child) => FractionallySizedBox(
+                    widthFactor: progress,
+                    alignment: Alignment.centerLeft,
+                    child: child,
+                  ),
+                  child: SizedBox(
+                    height: 2,
+                    child: ColoredBox(color: palette.ink),
+                  ),
+                ),
+              ),
+            ),
       automaticallyImplyLeading: false,
       centerTitle: false,
       titleSpacing: 0,
@@ -836,10 +900,26 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     tooltip: isDark
                         ? 'Switch to light mode'
                         : 'Switch to dark mode',
-                    icon: Icon(
-                      isDark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
+                    icon: AnimatedSwitcher(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 400),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: RotationTransition(
+                          turns: Tween<double>(
+                            begin: -.18,
+                            end: 0,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: Icon(
+                        isDark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        key: ValueKey(isDark),
+                      ),
                     ),
                     style: IconButton.styleFrom(foregroundColor: palette.ink)
                         .copyWith(
@@ -853,6 +933,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   const SizedBox(width: PortfolioTokens.tight),
                   PortfolioButton(
                     label: 'Resume',
+                    magnetic: true,
                     onPressed: resumeUrl.isEmpty
                         ? null
                         : () => _openExternalUrl(
@@ -913,83 +994,96 @@ class _PortfolioPageState extends State<PortfolioPage> {
         return Scaffold(
           appBar: _buildAppBar(context, profile.resumeUrl),
           backgroundColor: PortfolioPalette.of(context).bg,
-          body: SingleChildScrollView(
-            child: Column(
-              spacing: sectionSpace,
-              children: [
-                Semantics(
-                  container: true,
-                  explicitChildNodes: true,
-                  role: SemanticsRole.main,
-                  child: Column(
-                    spacing: sectionSpace,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: sectionSpace),
-                        child: PortfolioWrapper(
-                          child: Column(
-                            spacing: sectionSpace,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _heroSection(context, profile),
-                              SectionReveal(
-                                staggered: true,
-                                duration: const Duration(milliseconds: 1160),
-                                child: _projectSection(),
+          body: Stack(
+            children: [
+              SingleChildScrollView(
+                controller: _pageScroll,
+                child: Column(
+                  spacing: sectionSpace,
+                  children: [
+                    Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      role: SemanticsRole.main,
+                      child: Column(
+                        spacing: sectionSpace,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(top: sectionSpace),
+                            child: PortfolioWrapper(
+                              child: Column(
+                                spacing: sectionSpace,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _heroSection(context, profile),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1160,
+                                    ),
+                                    child: _projectSection(),
+                                  ),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1160,
+                                    ),
+                                    child: _aboutStory(context, profile),
+                                  ),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1360,
+                                    ),
+                                    child: _experienceStory(
+                                      context,
+                                      profile.experiences,
+                                    ),
+                                  ),
+                                  SectionReveal(
+                                    staggered: true,
+                                    duration: const Duration(
+                                      milliseconds: 1360,
+                                    ),
+                                    child: _skillsSection(profile.skills),
+                                  ),
+                                ],
                               ),
-                              SectionReveal(
-                                staggered: true,
-                                duration: const Duration(milliseconds: 1160),
-                                child: _aboutStory(context, profile),
-                              ),
-                              SectionReveal(
-                                staggered: true,
-                                duration: const Duration(milliseconds: 1360),
-                                child: _experienceStory(
-                                  context,
-                                  profile.experiences,
+                            ),
+                          ),
+                          ColoredBox(
+                            color: palette.surface,
+                            child: PortfolioWrapper(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: PortfolioTokens.group,
+                                ),
+                                child: SectionReveal(
+                                  staggered: true,
+                                  duration: const Duration(milliseconds: 1160),
+                                  child: _contactSection(context, profile),
                                 ),
                               ),
-                              SectionReveal(
-                                staggered: true,
-                                duration: const Duration(milliseconds: 1360),
-                                child: _skillsSection(profile.skills),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      ColoredBox(
-                        color: palette.surface,
-                        child: PortfolioWrapper(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: PortfolioTokens.group,
-                            ),
-                            child: SectionReveal(
-                              staggered: true,
-                              duration: const Duration(milliseconds: 1160),
-                              child: _contactSection(context, profile),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    SectionReveal(
+                      child: PortfolioFooter(
+                        name: profile.name,
+                        github: Uri.tryParse(profile.githubUrl),
+                        linkedIn: Uri.tryParse(profile.linkedInUrl),
+                        resume: resumeUri == null
+                            ? null
+                            : _normalizeResumeUri(resumeUri),
+                        onContact: () => _scrollTo(_contactKey),
+                      ),
+                    ),
+                  ],
                 ),
-                SectionReveal(
-                  child: PortfolioFooter(
-                    name: profile.name,
-                    github: Uri.tryParse(profile.githubUrl),
-                    linkedIn: Uri.tryParse(profile.linkedInUrl),
-                    resume: resumeUri == null
-                        ? null
-                        : _normalizeResumeUri(resumeUri),
-                    onContact: () => _scrollTo(_contactKey),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },

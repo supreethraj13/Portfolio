@@ -6,6 +6,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../core/theme/portfolio_tokens.dart';
 import '../../domain/entities/project_entity.dart';
+import 'motion/project_image_motion.dart';
 
 class ProjectListCard extends StatefulWidget {
   const ProjectListCard({
@@ -26,7 +27,6 @@ class ProjectListCard extends StatefulWidget {
 class _ProjectListCardState extends State<ProjectListCard> {
   final _focus = FocusNode();
   bool _focused = false;
-  bool _hovered = false;
 
   @override
   void dispose() {
@@ -45,7 +45,6 @@ class _ProjectListCardState extends State<ProjectListCard> {
     final project = widget.project;
     final width = MediaQuery.sizeOf(context).width;
     final palette = PortfolioPalette.of(context);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final category = project.techStack
         .map((tag) => tag.trim())
         .where((tag) => tag.isNotEmpty)
@@ -63,7 +62,6 @@ class _ProjectListCardState extends State<ProjectListCard> {
           child: InkWell(
             focusNode: _focus,
             onFocusChange: (focused) => setState(() => _focused = focused),
-            onHover: (hovered) => setState(() => _hovered = hovered),
             onTap: () => _open(followLink),
             excludeFromSemantics: true,
             mouseCursor: SystemMouseCursors.click,
@@ -79,16 +77,7 @@ class _ProjectListCardState extends State<ProjectListCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRect(
-                    child: AnimatedScale(
-                      scale: !reduceMotion && _hovered ? 1.03 : 1,
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 600),
-                      curve: Curves.easeOutCubic,
-                      child: _ProjectCover(project: project),
-                    ),
-                  ),
+                  ProjectImageMotion(child: _ProjectCover(project: project)),
                   const SizedBox(height: PortfolioTokens.tight),
                   ExcludeSemantics(
                     child: Text(
