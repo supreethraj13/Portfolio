@@ -15,6 +15,7 @@ class ProjectModel extends ProjectEntity {
     required super.imageUrls,
     required super.githubUrl,
     required super.demoUrl,
+    super.coverUrl,
     super.apkData,
   });
 
@@ -40,6 +41,7 @@ class ProjectModel extends ProjectEntity {
       techStack: (map['techStack'] as List<dynamic>? ?? [])
           .map((value) => value.toString())
           .toList(),
+      coverUrl: (map['coverUrl'] ?? '') as String,
       videoUrl: (map['videoUrl'] ?? '') as String,
       imageUrls: (map['imageUrls'] as List<dynamic>? ?? [])
           .map((value) => value.toString())

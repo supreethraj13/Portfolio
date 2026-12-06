@@ -116,11 +116,12 @@ class _ProjectCover extends StatelessWidget {
         .map((url) => url.trim())
         .where((url) => url.isNotEmpty)
         .firstOrNull;
-    final videoId = screenshot == null
+    final explicitCover = project.coverUrl.trim();
+    final videoId = screenshot == null && explicitCover.isEmpty
         ? YoutubePlayerController.convertUrlToId(project.videoUrl.trim())
         : null;
     final cover =
-        screenshot ??
+        (explicitCover.isNotEmpty ? explicitCover : screenshot) ??
         (videoId == null
             ? null
             : YoutubePlayerController.getThumbnail(
@@ -128,7 +129,9 @@ class _ProjectCover extends StatelessWidget {
                 quality: ThumbnailQuality.high,
                 webp: false,
               ));
-    final alt = screenshot != null
+    final alt = explicitCover.isNotEmpty
+        ? '${project.title} project cover'
+        : screenshot != null
         ? '${project.title} screenshot 1'
         : '${project.title} video thumbnail';
     final placeholder = Center(
@@ -152,7 +155,7 @@ class _ProjectCover extends StatelessWidget {
                   key: ValueKey(cover),
                   provider: provider,
                   alt: alt,
-                  isScreenshot: screenshot != null,
+                  isScreenshot: explicitCover.isNotEmpty || screenshot != null,
                 ),
                 errorWidget: (_, _, _) => placeholder,
               ),
@@ -219,7 +222,7 @@ class _CoverImageState extends State<_CoverImage> {
       label: widget.alt,
       child: Image(
         image: widget.provider,
-        fit: _portrait ? BoxFit.contain : BoxFit.cover,
+        fit: BoxFit.contain,
         excludeFromSemantics: true,
       ),
     ),
