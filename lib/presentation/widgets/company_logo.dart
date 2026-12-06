@@ -46,7 +46,7 @@ class CompanyLogo extends StatelessWidget {
             label: '$company logo',
             excludeSemantics: true,
             child: ColoredBox(
-              color: palette.surface,
+              color: Colors.transparent,
               // A positioned image has no intrinsic size. The metadata sets the
               // row height, and the square takes its width from that height.
               child: Stack(
