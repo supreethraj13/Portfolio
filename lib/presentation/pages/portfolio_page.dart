@@ -393,7 +393,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
       ),
     );
     final intro = Text(
-      'I’m pursuing a BE in Information Science. I’ve mentored students in Flutter and contributed to TechHub and GLUG workshops and ideathons.',
+      profile.aboutIntro,
       style: PortfolioTokens.intro(width).copyWith(color: palette.ink),
     );
 
@@ -980,6 +980,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
       linkedInUrl: _defaultLinkedInUrl,
       contactIntro:
           'Open to internships and collaboration opportunities. Reach out and I will get back quickly.',
+      aboutIntro:
+          'I’m pursuing a BE in Information Science. I’ve mentored students in Flutter and contributed to TechHub and GLUG workshops and ideathons.',
       skills: PortfolioPage._defaultSkills,
       aboutItems: PortfolioPage._defaultAboutItems,
       experiences: PortfolioPage._defaultExperiences,
@@ -1200,6 +1202,7 @@ class _ProfileContent {
     required this.githubUrl,
     required this.linkedInUrl,
     required this.contactIntro,
+    required this.aboutIntro,
     required this.skills,
     required this.aboutItems,
     required this.experiences,
@@ -1215,6 +1218,7 @@ class _ProfileContent {
   final String githubUrl;
   final String linkedInUrl;
   final String contactIntro;
+  final String aboutIntro;
   final List<String> skills;
   final List<Map<String, String>> aboutItems;
   final List<_ExperienceItem> experiences;
@@ -1235,6 +1239,7 @@ class _ProfileContent {
       githubUrl: _string(source['githubUrl'], fallback.githubUrl),
       linkedInUrl: _string(source['linkedInUrl'], fallback.linkedInUrl),
       contactIntro: _string(source['contactIntro'], fallback.contactIntro),
+      aboutIntro: _string(source['aboutIntro'], fallback.aboutIntro),
       skills: _stringList(source['skills'], fallback.skills),
       aboutItems: _aboutList(source['aboutItems'], fallback.aboutItems),
       experiences: _experienceList(source['experiences'], fallback.experiences),
