@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/portfolio_tokens.dart';
 import '../../domain/entities/lead_message.dart';
 import '../../domain/usecases/submit_lead_use_case.dart';
+import 'portfolio_design.dart';
 
 class ContactForm extends StatefulWidget {
   const ContactForm({required this.submitLeadUseCase, super.key});
@@ -84,31 +86,30 @@ class _ContactFormState extends State<ContactForm> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.sizeOf(context).width;
+    final palette = PortfolioPalette.of(context);
+    final body = PortfolioTokens.body(width).copyWith(color: palette.body);
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Send a Message',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Share your requirement, idea, or role details.',
-            style: TextStyle(
-              color: isDark ? const Color(0xFFB9C8E8) : const Color(0xFF4B5D84),
+          Semantics(
+            headingLevel: 3,
+            child: Text(
+              'Send a Message',
+              style: PortfolioTokens.smallHeading(
+                width,
+              ).copyWith(color: palette.ink, fontWeight: FontWeight.w600),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: PortfolioTokens.tight),
+          Text('Share your requirement, idea, or role details.', style: body),
+          const SizedBox(height: PortfolioTokens.related),
           TextFormField(
             controller: _nameController,
             maxLength: 80,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              prefixIcon: Icon(Icons.person_outline),
-            ),
+            decoration: const InputDecoration(labelText: 'Name'),
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) {
@@ -120,13 +121,11 @@ class _ContactFormState extends State<ContactForm> {
               return null;
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: PortfolioTokens.related),
           TextFormField(
             controller: _emailController,
-            decoration: const InputDecoration(
-              labelText: 'Email',
-              prefixIcon: Icon(Icons.email_outlined),
-            ),
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Email'),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Please enter your email';
@@ -137,7 +136,7 @@ class _ContactFormState extends State<ContactForm> {
                   : 'Enter a valid email';
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: PortfolioTokens.related),
           TextFormField(
             controller: _messageController,
             maxLength: 2000,
@@ -145,10 +144,6 @@ class _ContactFormState extends State<ContactForm> {
             decoration: const InputDecoration(
               labelText: 'Message',
               alignLabelWithHint: true,
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(bottom: 62),
-                child: Icon(Icons.chat_bubble_outline),
-              ),
             ),
             validator: (value) {
               final text = value?.trim() ?? '';
@@ -161,16 +156,10 @@ class _ContactFormState extends State<ContactForm> {
               return null;
             },
           ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
+          const SizedBox(height: PortfolioTokens.related),
+          PortfolioButton(
+            label: _submitting ? 'Sending…' : 'Send Message',
             onPressed: _submitting ? null : _submit,
-            icon: _submitting
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.send),
-            label: Text(_submitting ? 'Sending...' : 'Send Message'),
           ),
         ],
       ),

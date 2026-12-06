@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'presentation/bloc/project_bloc.dart';
 import 'presentation/bloc/project_event.dart';
 import 'presentation/pages/portfolio_page.dart';
+import 'presentation/pages/project_details_page.dart';
 
 class PortfolioApp extends StatelessWidget {
   const PortfolioApp({super.key});
@@ -37,6 +38,7 @@ class PortfolioApp extends StatelessWidget {
                 themeAnimationDuration: const Duration(milliseconds: 260),
                 themeAnimationCurve: Curves.easeOutCubic,
                 home: const PortfolioPage(),
+                onGenerateRoute: projectDetailsRoute,
               );
             },
           );

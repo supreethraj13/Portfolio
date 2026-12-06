@@ -31,6 +31,9 @@ class PortfolioFooter extends StatelessWidget {
     final linkStyle =
         TextButton.styleFrom(
           foregroundColor: palette.ink,
+          animationDuration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 400),
           textStyle: body,
           minimumSize: const Size(
             PortfolioTokens.tapTarget,

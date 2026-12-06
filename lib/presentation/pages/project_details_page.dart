@@ -1,12 +1,84 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/di/service_locator.dart';
 import '../../core/theme/portfolio_tokens.dart';
 import '../../domain/entities/project_entity.dart';
+import '../bloc/project_bloc.dart';
+import '../bloc/project_state.dart';
 import '../widgets/lazy_video_player.dart';
 import '../widgets/portfolio_design.dart';
+
+Uri projectDetailsUri(String id) => Uri(pathSegments: ['', 'projects', id]);
+
+Route<void>? projectDetailsRoute(RouteSettings settings) {
+  final segments = Uri.tryParse(settings.name ?? '')?.pathSegments ?? [];
+  if (segments.length != 2 ||
+      segments.first != 'projects' ||
+      segments.last.isEmpty) {
+    return null;
+  }
+
+  final id = segments.last;
+  return MaterialPageRoute<void>(
+    settings: settings,
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+    builder: (context) => BlocBuilder<ProjectBloc, ProjectState>(
+      builder: (context, state) {
+        final project = state is ProjectLoaded
+            ? state.projects.where((project) => project.id == id).firstOrNull
+            : null;
+        if (project != null) {
+          return ProjectDetailsPage(
+            project: project,
+            onApkDownload: () => getIt<FirebaseAnalytics>().logEvent(
+              name: 'apk_download_clicked',
+              parameters: {
+                'project_id': project.id,
+                'project_title': project.title,
+              },
+            ),
+          );
+        }
+
+        final loading = state is ProjectInitial || state is ProjectLoading;
+        return Scaffold(
+          body: SafeArea(
+            child: PortfolioWrapper(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: PortfolioTokens.group,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: PortfolioTokens.related,
+                  children: [
+                    PortfolioButton(
+                      label: 'Back to Projects',
+                      autofocus: true,
+                      variant: PortfolioButtonVariant.secondary,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        loading ? 'Loading project…' : 'Project unavailable.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
 
 class ProjectDetailsPage extends StatelessWidget {
   const ProjectDetailsPage({
@@ -119,7 +191,7 @@ class ProjectDetailsPage extends StatelessWidget {
                     spacing: PortfolioTokens.tight,
                     children: [
                       const SectionLabel('Project'),
-                      SectionHeading(project.title),
+                      SectionHeading(project.title, level: 1),
                       if (subtitle.isNotEmpty) Text(subtitle, style: body),
                       if (tags.isNotEmpty) Text(tags, style: body),
                     ],

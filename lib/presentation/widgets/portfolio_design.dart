@@ -52,13 +52,14 @@ class SectionLabel extends StatelessWidget {
 }
 
 class SectionHeading extends StatelessWidget {
-  const SectionHeading(this.title, {super.key});
+  const SectionHeading(this.title, {this.level = 2, super.key});
 
   final String title;
+  final int level;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    header: true,
+    headingLevel: level,
     child: Text(
       title,
       style: PortfolioTokens.heading(

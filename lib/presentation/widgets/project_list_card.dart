@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/link.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../core/theme/portfolio_tokens.dart';
@@ -8,11 +10,13 @@ import '../../domain/entities/project_entity.dart';
 class ProjectListCard extends StatefulWidget {
   const ProjectListCard({
     required this.project,
+    required this.uri,
     required this.onOpen,
     super.key,
   });
 
   final ProjectEntity project;
+  final Uri uri;
   final VoidCallback onOpen;
 
   @override
@@ -29,9 +33,10 @@ class _ProjectListCardState extends State<ProjectListCard> {
     super.dispose();
   }
 
-  void _open() {
+  void _open(FollowLink? followLink) {
     _focus.requestFocus();
     widget.onOpen();
+    followLink?.call();
   }
 
   @override
@@ -44,45 +49,52 @@ class _ProjectListCardState extends State<ProjectListCard> {
         .where((tag) => tag.isNotEmpty)
         .join(' · ');
 
-    return Semantics(
-      link: true,
-      onTap: _open,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          focusNode: _focus,
-          onFocusChange: (focused) => setState(() => _focused = focused),
-          onTap: _open,
-          excludeFromSemantics: true,
-          mouseCursor: SystemMouseCursors.click,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: _focused
-                  ? Border.all(color: palette.ink, width: 2)
-                  : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ProjectCover(project: project),
-                const SizedBox(height: PortfolioTokens.tight),
-                Text(
-                  project.title,
-                  style: PortfolioTokens.smallHeading(
-                    width,
-                  ).copyWith(color: palette.ink),
-                ),
-                if (category.isNotEmpty)
-                  Text(
-                    category,
-                    style: PortfolioTokens.body(
-                      width,
-                    ).copyWith(color: palette.body),
+    return Link(
+      uri: widget.uri,
+      builder: (context, followLink) => Semantics(
+        container: true,
+        label: project.title,
+        link: kIsWeb ? null : true,
+        onTap: () => _open(followLink),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            focusNode: _focus,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            onTap: () => _open(followLink),
+            excludeFromSemantics: true,
+            mouseCursor: SystemMouseCursors.click,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: _focused
+                    ? Border.all(color: palette.ink, width: 2)
+                    : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ProjectCover(project: project),
+                  const SizedBox(height: PortfolioTokens.tight),
+                  ExcludeSemantics(
+                    child: Text(
+                      project.title,
+                      style: PortfolioTokens.smallHeading(
+                        width,
+                      ).copyWith(color: palette.ink),
+                    ),
                   ),
-              ],
+                  if (category.isNotEmpty)
+                    Text(
+                      category,
+                      style: PortfolioTokens.body(
+                        width,
+                      ).copyWith(color: palette.body),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -200,10 +212,15 @@ class _CoverImageState extends State<_CoverImage> {
     padding: _portrait
         ? const EdgeInsets.all(PortfolioTokens.tight)
         : EdgeInsets.zero,
-    child: Image(
-      image: widget.provider,
-      fit: _portrait ? BoxFit.contain : BoxFit.cover,
-      semanticLabel: widget.alt,
+    child: Semantics(
+      container: true,
+      image: true,
+      label: widget.alt,
+      child: Image(
+        image: widget.provider,
+        fit: _portrait ? BoxFit.contain : BoxFit.cover,
+        excludeFromSemantics: true,
+      ),
     ),
   );
 }

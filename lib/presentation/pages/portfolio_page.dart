@@ -8,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../core/theme/portfolio_tokens.dart';
-import '../../domain/entities/apk_data.dart';
 import '../../domain/entities/project_entity.dart';
 import '../../domain/usecases/get_profile_use_case.dart';
 import '../../domain/usecases/submit_lead_use_case.dart';
@@ -19,6 +18,7 @@ import '../widgets/project_list_card.dart';
 import 'project_details_page.dart';
 import '../widgets/portfolio_design.dart';
 import '../widgets/portfolio_footer.dart';
+import '../widgets/section_reveal.dart';
 import '../widgets/skill_chip.dart';
 
 class PortfolioPage extends StatefulWidget {
@@ -187,43 +187,54 @@ class _PortfolioPageState extends State<PortfolioPage> {
     }
   }
 
-  Widget _sectionContainer({
-    required BuildContext context,
-    required Key key,
-    required String title,
-    required Widget child,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget _contactSection(BuildContext context, _ProfileContent profile) {
+    final palette = PortfolioPalette.of(context);
+    final width = MediaQuery.sizeOf(context).width;
     return RepaintBoundary(
-      key: key,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          color: isDark ? const Color(0xCC141C2B) : const Color(0xF7FFFFFF),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2A3650) : const Color(0xFFD3DCF3),
+      key: _contactKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionLabel('Contact'),
+          const SizedBox(height: PortfolioTokens.tight),
+          const SectionHeading('Get in touch'),
+          const SizedBox(height: PortfolioTokens.related),
+          Text(
+            profile.contactIntro,
+            style: PortfolioTokens.body(width).copyWith(color: palette.body),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              label: title,
-              child: Text(
-                title,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+          const SizedBox(height: PortfolioTokens.related),
+          Wrap(
+            spacing: PortfolioTokens.tight,
+            runSpacing: PortfolioTokens.tight,
+            children: [
+              for (final link in {
+                profile.email: Uri(
+                  scheme: 'mailto',
+                  path: profile.email,
+                ).toString(),
+                profile.phone: Uri(
+                  scheme: 'tel',
+                  path: profile.phone.replaceAll(' ', ''),
+                ).toString(),
+                'LinkedIn': profile.linkedInUrl,
+                'GitHub': profile.githubUrl,
+              }.entries)
+                PortfolioButton(
+                  label: link.key,
+                  variant: PortfolioButtonVariant.secondary,
+                  onPressed: link.value.isEmpty
+                      ? null
+                      : () => _openExternalUrl(context, link.value),
                 ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            child,
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: PortfolioTokens.group),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ContactForm(submitLeadUseCase: _submitLeadUseCase),
+          ),
+        ],
       ),
     );
   }
@@ -233,9 +244,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
     final palette = PortfolioPalette.of(context);
     final heading = PortfolioTokens.hero(width).copyWith(color: palette.ink);
     final body = PortfolioTokens.body(width).copyWith(color: palette.body);
-    // Darken the light muted token slightly for 3:1 contrast on white.
+    // Keep the role above 3:1 even at the start of the section fade.
     final roleColor = Theme.of(context).brightness == Brightness.light
-        ? Color.lerp(palette.muted, palette.ink, .04)
+        ? Color.lerp(palette.muted, palette.ink, .12)
         : palette.muted;
 
     return RepaintBoundary(
@@ -246,7 +257,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Semantics(
-              header: true,
+              headingLevel: 1,
               child: Text.rich(
                 TextSpan(
                   text: profile.name,
@@ -355,7 +366,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     children: [
                       Expanded(
                         child: Semantics(
-                          header: true,
+                          headingLevel: 3,
                           child: Text(item['title']!, style: heading),
                         ),
                       ),
@@ -371,7 +382,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Semantics(
-                        header: true,
+                        headingLevel: 3,
                         child: Text(item['title']!, style: heading),
                       ),
                       _markdownText(item['body']!, body),
@@ -413,7 +424,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Semantics(
-                        header: true,
+                        headingLevel: 3,
                         child: Text(experience.companyName, style: heading),
                       ),
                       Text(
@@ -507,24 +518,10 @@ class _PortfolioPageState extends State<PortfolioPage> {
     _ => name,
   };
 
-  Future<void> _openProject(BuildContext context, ProjectEntity project) async {
-    final parameters = {
-      'project_id': project.id,
-      'project_title': project.title,
-    };
-    _analytics.logEvent(name: 'project_expanded', parameters: parameters);
-
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
-        builder: (_) => ProjectDetailsPage(
-          project: project,
-          onApkDownload: () => _analytics.logEvent(
-            name: 'apk_download_clicked',
-            parameters: parameters,
-          ),
-        ),
-      ),
+  void _logProjectOpen(ProjectEntity project) {
+    _analytics.logEvent(
+      name: 'project_expanded',
+      parameters: {'project_id': project.id, 'project_title': project.title},
     );
   }
 
@@ -565,7 +562,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   width: cardWidth,
                   child: ProjectListCard(
                     project: project,
-                    onOpen: () => _openProject(context, project),
+                    uri: projectDetailsUri(project.id),
+                    onOpen: () => _logProjectOpen(project),
                   ),
                 ),
             ],
@@ -602,83 +600,27 @@ class _PortfolioPageState extends State<PortfolioPage> {
         }
 
         final message = state is ProjectError
-            ? 'Could not load current projects. Showing saved projects.'
-            : 'No current projects found. Showing saved projects.';
+            ? 'Projects couldn’t load. Please try again later.'
+            : 'No projects are available yet.';
         final palette = PortfolioPalette.of(context);
         final width = MediaQuery.sizeOf(context).width;
-        return Column(
-          spacing: PortfolioTokens.related,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              message,
-              style: PortfolioTokens.body(width).copyWith(color: palette.body),
-            ),
-            buildProjectCards(context, _resumeProjects()),
-          ],
+        return Text(
+          message,
+          style: PortfolioTokens.body(width).copyWith(color: palette.body),
         );
       },
     );
-  }
-
-  List<ProjectEntity> _resumeProjects() {
-    return const [
-      ProjectEntity(
-        id: 'favplaces',
-        title: 'FavPlaces - Personal Location Journal',
-        subtitle: 'Flutter, SQLite, Google Maps API',
-        description:
-            'Feature-rich journaling app to catalog places with high-resolution images, custom metadata, and precise GPS coordinates.',
-        challenge:
-            'Build a location journal that works smoothly with map selection and keeps data reliable offline.',
-        solution:
-            'Integrated Google Maps for location picking and previews, and used SQLite with Provider for robust local state and storage.',
-        impact:
-            'Created a dependable offline-first experience for personal place tracking with rich contextual details.',
-        techStack: ['Flutter', 'SQLite', 'Google Maps API', 'Provider', 'Dart'],
-        videoUrl: '',
-        imageUrls: [
-          'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=1200&q=80',
-        ],
-        githubUrl: 'https://github.com/search?q=FavPlaces',
-        demoUrl: '',
-        apkData: ApkData(
-          url: '/downloads/favplaces_v1.0.0_2026-01-05.apk',
-          version: '1.0.0',
-          size: '24 MB',
-          date: '2026-01-05',
-        ),
-      ),
-      ProjectEntity(
-        id: 'suraksha-setu',
-        title: 'SURAKSHA-SETU - Tourist Safety Monitoring',
-        subtitle: 'Flutter, Google Maps API, Blockchain',
-        description:
-            'Smart India Hackathon 2025 project focused on live tracking, geospatial visualization, and emergency safety workflows.',
-        challenge:
-            'Enable proactive tourist safety monitoring with real-time alerts while preserving identity trust and low-bandwidth performance.',
-        solution:
-            'Built geofencing-based safety scoring, multi-channel SOS alerts with live coordinates, and blockchain DID-based verification.',
-        impact:
-            'Improved incident response and situational awareness in high-risk zones through automated safety intelligence.',
-        techStack: ['Flutter', 'Google Maps API', 'Blockchain DID', 'Provider'],
-        videoUrl: '',
-        imageUrls: [
-          'https://images.unsplash.com/photo-1526498460520-4c246339dccb?w=1200&q=80',
-        ],
-        githubUrl: 'https://github.com/search?q=Tourist',
-        demoUrl: '',
-      ),
-    ];
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, String resumeUrl) {
     final palette = PortfolioPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
+    const inlineNavigationWidth = 1120;
     final compact =
-        width < PortfolioTokens.tablet ||
+        width < inlineNavigationWidth ||
         MediaQuery.textScalerOf(context).scale(14) > 16;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final items = _navItems();
 
     return AppBar(
@@ -696,6 +638,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
             Expanded(
               child: Text(
                 'Supreeth Raj',
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: PortfolioTokens.smallHeading(
                   width,
@@ -705,6 +648,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
             Semantics(
               container: true,
               label: 'Main navigation',
+              role: SemanticsRole.navigation,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -715,6 +659,19 @@ class _PortfolioPageState extends State<PortfolioPage> {
                       color: palette.surface,
                       iconColor: palette.ink,
                       requestFocus: true,
+                      elevation: 0,
+                      surfaceTintColor: Colors.transparent,
+                      popUpAnimationStyle: reduceMotion
+                          ? AnimationStyle.noAnimation
+                          : null,
+                      style: IconButton.styleFrom(foregroundColor: palette.ink)
+                          .copyWith(
+                            side: WidgetStateProperty.resolveWith(
+                              (states) => states.contains(WidgetState.focused)
+                                  ? BorderSide(color: palette.ink, width: 2)
+                                  : BorderSide.none,
+                            ),
+                          ),
                       onSelected: (item) => item.onTap(),
                       itemBuilder: (_) => [
                         for (final item in items)
@@ -735,6 +692,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
                             TextButton.styleFrom(
                               foregroundColor: palette.ink,
                               minimumSize: const Size(44, 44),
+                              animationDuration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 400),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                               ),
@@ -800,9 +760,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
     final sectionSpace = PortfolioTokens.sectionSpace(width);
+    final palette = PortfolioPalette.of(context);
     final fallbackProfile = _ProfileContent(
       name: 'L D Supreeth Raj',
       role: 'Flutter App Developer',
@@ -833,103 +793,69 @@ class _PortfolioPageState extends State<PortfolioPage> {
           body: SingleChildScrollView(
             child: Column(
               children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: sectionSpace),
-                  child: PortfolioWrapper(
-                    child: Column(
-                      spacing: sectionSpace,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _heroSection(context, profile),
-                        _projectSection(),
-                        _aboutStory(context, profile),
-                        _experienceStory(context, profile.experiences),
-                        _skillsSection(profile.skills),
-                        _sectionContainer(
-                          context: context,
-                          key: _contactKey,
-                          title: 'Contact',
+                Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.main,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: sectionSpace,
+                          bottom: sectionSpace - PortfolioTokens.group,
+                        ),
+                        child: PortfolioWrapper(
                           child: Column(
+                            spacing: sectionSpace,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                profile.contactIntro,
-                                style: TextStyle(
-                                  color: isDark
-                                      ? const Color(0xFFD0DCFA)
-                                      : const Color(0xFF2F3F5E),
-                                  height: 1.5,
+                              SectionReveal(
+                                child: _heroSection(context, profile),
+                              ),
+                              SectionReveal(child: _projectSection()),
+                              SectionReveal(
+                                child: _aboutStory(context, profile),
+                              ),
+                              SectionReveal(
+                                child: _experienceStory(
+                                  context,
+                                  profile.experiences,
                                 ),
                               ),
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: [
-                                  Chip(
-                                    avatar: const Icon(
-                                      Icons.email_outlined,
-                                      size: 16,
-                                    ),
-                                    label: Text(profile.email),
-                                  ),
-                                  Chip(
-                                    avatar: const Icon(
-                                      Icons.call_outlined,
-                                      size: 16,
-                                    ),
-                                    label: Text(profile.phone),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: [
-                                  OutlinedButton.icon(
-                                    onPressed: profile.linkedInUrl.isEmpty
-                                        ? null
-                                        : () => _openExternalUrl(
-                                            context,
-                                            profile.linkedInUrl,
-                                          ),
-                                    icon: const Icon(Icons.person),
-                                    label: const Text('LinkedIn'),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: profile.githubUrl.isEmpty
-                                        ? null
-                                        : () => _openExternalUrl(
-                                            context,
-                                            profile.githubUrl,
-                                          ),
-                                    icon: const Icon(Icons.code),
-                                    label: const Text('GitHub'),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 18),
-                              const Divider(height: 1),
-                              const SizedBox(height: 16),
-                              ContactForm(
-                                submitLeadUseCase: _submitLeadUseCase,
+                              SectionReveal(
+                                child: _skillsSection(profile.skills),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      ColoredBox(
+                        color: palette.surface,
+                        child: PortfolioWrapper(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              top: PortfolioTokens.group,
+                              bottom: sectionSpace,
+                            ),
+                            child: SectionReveal(
+                              child: _contactSection(context, profile),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                PortfolioFooter(
-                  name: profile.name,
-                  github: Uri.tryParse(profile.githubUrl),
-                  linkedIn: Uri.tryParse(profile.linkedInUrl),
-                  resume: resumeUri == null
-                      ? null
-                      : _normalizeResumeUri(resumeUri),
-                  onContact: () => _scrollTo(_contactKey),
+                SectionReveal(
+                  child: PortfolioFooter(
+                    name: profile.name,
+                    github: Uri.tryParse(profile.githubUrl),
+                    linkedIn: Uri.tryParse(profile.linkedInUrl),
+                    resume: resumeUri == null
+                        ? null
+                        : _normalizeResumeUri(resumeUri),
+                    onContact: () => _scrollTo(_contactKey),
+                  ),
                 ),
               ],
             ),
